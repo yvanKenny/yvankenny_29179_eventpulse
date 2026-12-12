@@ -1,0 +1,61 @@
+SQL> WITH per_requestor AS (
+  2    SELECT q.requestor_code, COUNT(*) AS reservations, COUNT(DISTINCT e.event_id) AS events
+  3  	 FROM reservation r
+  4  	 JOIN event e	  ON e.event_id = r.event_id
+  5  	 JOIN requestor q ON q.requestor_id = e.requestor_id
+  6  	WHERE q.is_system_account = 'N'
+  7  	GROUP BY q.requestor_code
+  8  ), segmented AS (
+  9    SELECT requestor_code, reservations, events,
+ 10  	      NTILE(4)	   OVER (ORDER BY reservations DESC, requestor_code) AS quartile,
+ 11  	      DENSE_RANK() OVER (ORDER BY reservations DESC)		     AS activity_rank
+ 12  	 FROM per_requestor
+ 13  )
+ 14  -- (a) the four segments
+ 15  SELECT quartile, COUNT(*) AS requestors, SUM(reservations) AS reservations,
+ 16  	    ROUND(100 * RATIO_TO_REPORT(SUM(reservations)) OVER (), 1) AS pct_of_all_reservations,
+ 17  	    MIN(reservations) AS min_per_requestor, MAX(reservations) AS max_per_requestor
+ 18    FROM segmented
+ 19   GROUP BY quartile
+ 20   ORDER BY quartile;
+
+  QUARTILE REQUESTORS RESERVATIONS PCT_OF_ALL_RESERVATIONS MIN_PER_REQUESTOR MAX_PER_REQUESTOR                                                                                                          
+---------- ---------- ------------ ----------------------- ----------------- -----------------                                                                                                          
+         1       2711        69118                      89                 2              5797                                                                                                          
+         2       2711         3154                     4.1                 1                 2                                                                                                          
+         3       2710         2710                     3.5                 1                 1                                                                                                          
+         4       2710         2710                     3.5                 1                 1                                                                                                          
+
+SQL> 
+SQL> -- (b) the 10 most active applicants and their approval track record
+SQL> WITH per_requestor AS (
+  2    SELECT q.requestor_code, COUNT(*) AS reservations
+  3  	 FROM reservation r
+  4  	 JOIN event e	  ON e.event_id = r.event_id
+  5  	 JOIN requestor q ON q.requestor_id = e.requestor_id
+  6  	WHERE q.is_system_account = 'N'
+  7  	GROUP BY q.requestor_code
+  8  )
+  9  SELECT activity_rank, requestor_code, reservations, fn_requestor_approval_rate(requestor_code) AS approval_pct
+ 10    FROM (SELECT requestor_code, reservations,
+ 11  		    DENSE_RANK() OVER (ORDER BY reservations DESC) AS activity_rank
+ 12  	       FROM per_requestor)
+ 13   WHERE activity_rank <= 10
+ 14   ORDER BY activity_rank, requestor_code;
+
+ACTIVITY_RANK REQUESTOR_CODE                 RESERVATIONS APPROVAL_PCT                                                                                                                                  
+------------- ------------------------------ ------------ ------------                                                                                                                                  
+            1 REQ-00011                              5797         87.9                                                                                                                                  
+            2 REQ-04622                              4408          100                                                                                                                                  
+            3 REQ-00002                              1853         88.7                                                                                                                                  
+            4 REQ-00213                              1223           98                                                                                                                                  
+            5 REQ-06189                              1145          100                                                                                                                                  
+            6 REQ-00001                              1083           95                                                                                                                                  
+            7 REQ-01210                              1063          100                                                                                                                                  
+            8 REQ-02967                               995          100                                                                                                                                  
+            9 REQ-04962                               940         82.2                                                                                                                                  
+           10 REQ-00549                               869         99.2                                                                                                                                  
+
+10 rows selected.
+
+SQL> SPOOL OFF

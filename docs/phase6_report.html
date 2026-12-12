@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EventPulse - Phase VI Report - Yvan Kenny RUHUMURIZA (29179)</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; color: #1d2329; line-height: 1.42; }
+  h1 { font-size: 19pt; margin: 0 0 4px; color: #17324d; }
+  h2 { font-size: 13pt; color: #17324d; border-bottom: 1.5px solid #17324d; padding-bottom: 2px; margin: 20px 0 8px; page-break-after: avoid; }
+  h3 { font-size: 11pt; margin: 12px 0 4px; color: #17324d; page-break-after: avoid; }
+  .meta { color: #4a5763; font-size: 9.5pt; margin-bottom: 10px; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 9.3pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #b9c3cc; padding: 3px 6px; vertical-align: top; text-align: left; }
+  th { background: #e8eef3; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: #f1f4f6; padding: 0 2px; }
+  pre { font-family: Consolas, monospace; font-size: 8.6pt; background: #f4f6f8; border: 1px solid #d5dce2; padding: 6px 8px; white-space: pre-wrap; page-break-inside: avoid; }
+  .shot { border: 2px dashed #8a97a3; color: #5b6873; padding: 14px; margin: 6px 0 12px; text-align: center; font-size: 9.3pt; page-break-inside: avoid; }
+  .todo { border-left: 4px solid #c77700; background: #fff6e6; padding: 6px 10px; margin: 6px 0 12px; }
+  ul { margin: 4px 0 8px 18px; padding: 0; }
+  .ok { color: #1b6e2f; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<h1>EventPulse - Phase VI: Advanced Programming and Auditing</h1>
+<div class="meta">Yvan Kenny RUHUMURIZA · Student ID 29179 · Tuesday group · INSY 8311 · PDB <code>tue_29179_yvan_eventpulse_db</code> · Instructor: Eric Maniraguha</div>
+
+<h2>1. What was built</h2>
+<table>
+<tr><th>Object (plsql/triggers/)</th><th>Role</th></tr>
+<tr><td><code>HOLIDAYS</code>, <code>AUDIT_LOG</code> (01)</td><td>15 Rwanda public holidays (10 recurring every year, 5 movable with exact 2027 dates); one audit row per DML statement attempted: user, OS user, host, time, checked day, simulated flag, table, operation, ALLOWED/DENIED, reason, rows changed</td></tr>
+<tr><td><code>pkg_ep_clock</code> (02)</td><td>"Today" for the rule; the owner can set a test date for their own session only</td></tr>
+<tr><td><code>pkg_ep_holiday</code> (03)</td><td>Holidays of the upcoming month; is a given day one of them</td></tr>
+<tr><td><code>fn_is_weekday_or_holiday</code>, <code>fn_restriction_reason</code> (04)</td><td>The required function: Y/N, and the sentence explaining why</td></tr>
+<tr><td><code>pkg_ep_audit</code> (05)</td><td>Writes the audit log in an autonomous transaction</td></tr>
+<tr><td><code>prc_check_dml_window</code> (06)</td><td>The rule in one place: log the attempt, refuse with -20100 and a clear message</td></tr>
+<tr><td>9 simple triggers (07)</td><td>BEFORE INSERT OR UPDATE OR DELETE, statement level, on EVENT_CATEGORY, EVENT_TYPE, PARK, FACILITY, ORGANIZATION, REQUESTOR, PERMIT_STATUS, PERMIT_STATUS_TRANSITION, EVENT</td></tr>
+<tr><td><code>trg_reservation_compound</code> (08)</td><td>Compound trigger on RESERVATION: rule once per statement, row count, double-booking check</td></tr>
+<tr><td><code>trg_audit_log_append_only</code> (09)</td><td>Audit rows cannot be deleted or rewritten</td></tr>
+<tr><td><code>prc_search_facilities</code> (10)</td><td>Dynamic search protected against SQL injection</td></tr>
+<tr><td>Roles, users, profile (11)</td><td>Viewer / clerk / manager; no direct table privileges for staff</td></tr>
+</table>
+
+<h2>2. Answers to the questions</h2>
+
+<h3>Q1. Holidays: what is "the upcoming month", and what happens at the end of a month or a year?</h3>
+<p>The upcoming month is a window that starts on the day being checked and ends the same day one month later: <code>[day, ADD_MONTHS(day, 1))</code>. The private cursor in <code>pkg_ep_holiday</code> lists the holidays in this window, and a day is restricted when one of them falls on it.</p>
+<ul>
+<li><b>Rolling window:</b> the window is recomputed from the checked day every time, so it moves forward one day at a time. Nothing resets when a month ends.</li>
+<li><b>Month ends:</b> <code>ADD_MONTHS</code> handles short months. From 31 January the window ends on 28 February (29 in a leap year). Test H06 checks this: it finds National Heroes' Day on 1 February.</li>
+<li><b>Year end:</b> recurring holidays are stored once with <code>is_recurring = 'Y'</code>. They are moved to their <i>next</i> occurrence on or after the checked day. In late December, 1 January therefore counts in the next year, so the window crosses the year boundary correctly (tests H05 and H07). The table never needs refilling for fixed-date holidays.</li>
+<li><b>Movable holidays:</b> Good Friday, Easter Monday, Umuganura and the two Eids are stored with their exact date and must be added each year. The two Eid dates are marked as "expected, confirm when announced".</li>
+<li><b>Window boundary:</b> the end of the window is excluded. From 26 November the window ends on 26 December, so Boxing Day is not included (test H08).</li>
+</ul>
+
+<h3>Q2. Why a compound trigger? What goes wrong with simple triggers only?</h3>
+<p>RESERVATION needs three things at once: check the rule once per statement, count the rows, and check that the changed rows do not double-book a facility. The double-booking check has to query RESERVATION itself.</p>
+<ul>
+<li><b>Mutating table:</b> a row-level trigger may not read the table being changed. It fails with ORA-04091 "table is mutating", so the double-booking check cannot run there. In the compound trigger's AFTER STATEMENT section the table is stable and the query is allowed.</li>
+<li><b>Passing data between sections:</b> the row section must hand the list of changed ids to the statement section. With separate simple triggers that needs a package variable that must be reset by hand. If a statement fails half-way, the variable keeps stale ids. The compound trigger's variables live for exactly one statement and are reset automatically.</li>
+<li><b>Rows that clash with each other:</b> one <code>INSERT ... SELECT</code> can insert two clashing rows. Only a statement-level check sees both (test C02). A row trigger would see each row alone.</li>
+<li><b>One audit row per statement:</b> the rule is applied, and one audit row written, once per statement. That audit row is then completed with the number of rows changed (test A03). A row-level trigger would write one audit row per row.</li>
+</ul>
+<p>The other nine tables only need the rule. A simple statement-level BEFORE trigger is enough there, and it still fires when a statement touches 0 rows (test W03).</p>
+
+<h3>Q3. A denied action is cancelled: how is the denied attempt still saved?</h3>
+<p>When the trigger raises -20100, Oracle rolls back the statement, including anything the trigger itself wrote in the same transaction. The audit row is therefore written by <code>pkg_ep_audit.log_attempt</code>, which is declared <code>PRAGMA AUTONOMOUS_TRANSACTION</code>. It runs in a separate transaction and commits only the audit row before the error is raised, so the row survives the rollback. Tests A04–A06 count the audit rows after a full ROLLBACK: every attempt is there with the user's name, and 11 of the 17 audited attempts are DENIED. (17, not 16: deleting an organization also fires the RESERVATION statement trigger, because Oracle fires the statement triggers of tables linked by ON DELETE CASCADE even when no child row changes.) If the audit row cannot be written, the change is refused, so nothing is ever changed unlogged. Allowed attempts are also kept after a later ROLLBACK, because the log records attempts.</p>
+
+<h3>Q4. Performance: what does TKPROF show?</h3>
+<p>Both transactions cancel the same undecided requests (events ended before 1 July 2013):</p>
+<ul>
+<li><b>A</b> uses an explicit cursor, BULK COLLECT LIMIT 1000 and FORALL.</li>
+<li><b>B</b> calls <code>prc_change_status</code> once per row.</li>
+</ul>
+<p>Files: <code>trace/tkprof_A_bulk.txt</code>, <code>trace/tkprof_B_rowbyrow.txt</code>.</p>
+<table>
+<tr><th></th><th>A: bulk</th><th>B: row by row</th></tr>
+<tr><td>rows cancelled</td><td>408</td><td>408</td></tr>
+<tr><td>UPDATE RESERVATION: parse / execute / rows</td><td>1 / 1 / 408</td><td>1 / 408 / 408</td></tr>
+<tr><td>cursor SELECT: fetch count</td><td>1</td><td>5</td></tr>
+<tr><td>recursive totals: parse / execute / fetch</td><td>870 / 2,589 / 1,146</td><td>1,644 / 4,901 / 2,457</td></tr>
+<tr><td>elapsed / CPU seconds</td><td>1.53 / 1.50</td><td>1.99 / 1.92</td></tr>
+<tr><td>INSERT INTO AUDIT_LOG executions</td><td>408</td><td>408</td></tr>
+</table>
+<div class="todo"><b>To complete after running <code>@trace/trace_transactions.sql</code>:</b> copy the numbers from the TKPROF totals into this table, then write 3–4 sentences: which one had more executions and why, whether parse counts stayed low (cursor caching and bind variables), and what you would change. The expected direction: B executes several statements per row, A executes the UPDATE in batches. So the nightly job should use the bulk version, and the row-by-row procedure stays for single decisions by an officer.</div>
+
+<h3>Q5. Access control: who can do what, and how is it enforced?</h3>
+<table>
+<tr><th>Who</th><th>Can</th><th>Cannot</th></tr>
+<tr><td>EP_VIEWER_ROLE (ep_viewer01)</td><td>SELECT the read-only public views</td><td>see any table, run any procedure</td></tr>
+<tr><td>EP_CLERK_ROLE (ep_clerk01)</td><td>viewer + run the booking procedures, functions, <code>pkg_ep_booking</code>, safe search; read reservation details</td><td>INSERT/UPDATE/DELETE any table directly; approve; use the test clock; read the audit log</td></tr>
+<tr><td>EP_MANAGER_ROLE (ep_manager01)</td><td>clerk + approve/deny (<code>prc_change_status</code>), approval rates, SELECT the audit log</td><td>change or delete audit rows</td></tr>
+<tr><td>yvan_admin (owner)</td><td>create objects, maintain HOLIDAYS, use the test clock</td><td>delete/rewrite audit rows (append-only trigger)</td></tr>
+</table>
+<p>How each layer is enforced:</p>
+<ul>
+<li><b>Least privilege:</b> staff receive only EXECUTE and SELECT-on-views, so every change passes through the Phase V procedures (validation) and the Phase VI triggers (rule and audit). The procedures are definer-rights, so they act on the tables without the user holding table privileges. The triggers still see the real user, and the audit log records <code>SESSION_USER</code> (e.g. EP_CLERK01).</li>
+<li><b>Password rules:</b> profile <code>EP_STAFF_PROFILE</code> locks an account after 5 failed logins and forces a password change every 90 days.</li>
+<li><b>No stored passwords:</b> passwords are typed at run time (<code>ACCEPT … HIDE</code>) and never stored in the repository.</li>
+</ul>
+
+<h3>Q6. SQL injection: where could it happen, how was it tested and prevented?</h3>
+<p><b>Where:</b></p>
+<ul>
+<li>Every place that builds SQL as text (<code>EXECUTE IMMEDIATE</code>, <code>OPEN … FOR string</code>). In EventPulse, that is the facility search, where the user picks the sort column. A column name cannot be a bind variable, so the statement is built as text.</li>
+<li>The setup scripts' DROP loops. Their names come from the data dictionary, not from users, and are still checked with <code>DBMS_ASSERT.SIMPLE_SQL_NAME</code>.</li>
+</ul>
+<p><b>Prevention in <code>prc_search_facilities</code>:</b></p>
+<ul>
+<li>Values are bind variables (<code>:b_name</code>, <code>:b_park</code>), so they stay data and never become SQL.</li>
+<li>The sort is chosen from a whitelist (NAME / PARK / ID mapped to fixed text). User text is never copied into the statement.</li>
+<li>The input length is capped at 100 characters.</li>
+<li>Staff hold EXECUTE only.</li>
+</ul>
+<p><b>Test</b> (<code>tests/phase6/02_sql_injection.sql</code>): a deliberately unsafe copy that concatenates input is attacked first, then the safe procedure gets the same attacks.</p>
+<table>
+<tr><th>Attack</th><th>Unsafe copy</th><th>Safe procedure</th></tr>
+<tr><td>text <code>x' OR '1'='1' --</code></td><td>returns all 1,923 facilities</td><td>returns 0 rows: the text is searched literally</td></tr>
+<tr><td>sort <code>facility_name, (SELECT COUNT(*) FROM audit_log)</code></td><td>runs the attacker's query</td><td>refused with -20008</td></tr>
+<tr><td>text <code>'; DROP TABLE reservation; --</code></td><td></td><td>0 rows; the table still exists</td></tr>
+</table>
+<p>The unsafe copy is dropped at the end of the test.</p>
+
+<h3>Q7. Testing: how were weekend and holiday tested on a weekday?</h3>
+<p>The rule never calls SYSDATE itself; it asks <code>pkg_ep_clock.today</code>. In normal use that is the real date. The schema owner can call <code>pkg_ep_clock.set_test_date</code>, which changes the date for that one session only (a package variable). The tests use four fixed days: Monday 2026-12-14, Saturday 2026-12-12, Saturday 2026-12-26 (Boxing Day, a weekend holiday) and Friday 2027-01-01 (a weekday holiday). The results are therefore the same on whatever day the script runs.</p>
+<p>Safeguards on the test clock:</p>
+<ul>
+<li>The clock package is not granted to staff (the clerk's attempt fails with PLS-00201).</li>
+<li>It ignores test dates for anyone but the owner.</li>
+<li>Every audit row records the day that was checked and <code>simulated = 'Y'</code>, so simulated attempts stay visible.</li>
+</ul>
+<p>I rejected <code>ALTER SYSTEM SET FIXED_DATE</code> because it changes the date for the whole database and every user.</p>
+
+<h3>Q8. Feedback</h3>
+<div class="todo"><b>Write this part yourself</b> (the brief asks for your own feedback). Answer three points honestly: what worked well (e.g. having one procedure for the rule so every table behaves the same), what was difficult (e.g. the mutating-table error, autonomous transactions, testing a date rule), and what you would improve with more time (e.g. Oracle Unified Auditing, loading movable holidays automatically, a proxy user per clerk in the app).</div>
+
+<h2>3. Tests and evidence</h2>
+<p>Run <code>@tests/phase6/run_tests.sql</code> (rule, audit and injection tests are recorded in TEST_LOG), then <code>@tests/phase6/03_privilege_tests.sql</code>. Each screenshot must show the PDB name, which the scripts print at the start.</p>
+<table>
+<tr><th>Required test</th><th>Test ids</th><th>Expected</th><th>Result</th></tr>
+<tr><td>INSERT, UPDATE and DELETE on a weekday are denied</td><td>W01–W07</td><td>ORA-20100</td><td></td></tr>
+<tr><td>INSERT on a weekend is allowed</td><td>W09–W12</td><td>done</td><td></td></tr>
+<tr><td>INSERT on a holiday is denied</td><td>W13 (Sat holiday), W14 (Fri holiday)</td><td>ORA-20100</td><td></td></tr>
+<tr><td>Every attempt is in the audit log with the user's name</td><td>A04–A06, audit listing</td><td>16 rows, 11 DENIED</td><td></td></tr>
+<tr><td>Error message is clear</td><td>W08, printed message</td><td>what / why / when allowed</td><td></td></tr>
+<tr><td>TKPROF output for both transactions</td><td>trace/</td><td>2 files</td><td></td></tr>
+<tr><td>SQL injection attempt fails</td><td>I01–I07</td><td>0 rows / ORA-20008</td><td></td></tr>
+<tr><td>User without privileges is blocked</td><td>03_privilege_tests</td><td>ORA-00942 / PLS-00201 / ORA-01031</td><td></td></tr>
+<tr><td>Double booking caught by the compound trigger</td><td>C01, C02, A01–A03</td><td>ORA-20003</td><td></td></tr>
+<tr><td>Audit log cannot be edited</td><td>A07, A08</td><td>ORA-20102</td><td></td></tr>
+</table>
+<p>Example of the message a user sees:</p>
+<pre>ORA-20100: INSERT on ORGANIZATION refused: Monday 2026-12-14 is a weekday. Changes are allowed only on Saturdays and Sundays that are not public holidays.</pre>
+
+<div class="shot">Screenshot 1: <code>screenshots/phase6_tests_01_rule.txt</code>, weekday tests W01–W08 with the message</div>
+<div class="shot">Screenshot 2: weekend tests W09–W12 and holiday tests W13–W14</div>
+<div class="shot">Screenshot 3: audit log listing (user, time, checked day, table, operation, ALLOWED/DENIED)</div>
+<div class="shot">Screenshot 4: compound trigger tests C01, C02 and A01–A03</div>
+<div class="shot">Screenshot 5: TKPROF totals, transaction A (bulk)</div>
+<div class="shot">Screenshot 6: TKPROF totals, transaction B (row by row)</div>
+<div class="shot">Screenshot 7: SQL injection tests I01–I07</div>
+<div class="shot">Screenshot 8: privilege tests: viewer, clerk and manager blocked</div>
+<div class="shot">Screenshot 9: <code>screenshots/phase6_objects.txt</code>, all objects VALID, triggers ENABLED</div>
+
+</body>
+</html>

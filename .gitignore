@@ -1,0 +1,11 @@
+# EventPulse - Yvan Kenny RUHUMURIZA, 29179, Tuesday group
+# Python virtual environment and caches (Phase VII innovation)
+.venv/
+__pycache__/
+*.pyc
+# never commit connection secrets
+.streamlit/secrets.toml
+.env
+# Oracle trace files are copied into trace/ by hand; raw .trc files stay out
+*.trc
+*.trm

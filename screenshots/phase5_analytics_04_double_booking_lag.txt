@@ -1,0 +1,45 @@
+SQL> COLUMN facility_name FORMAT A40
+SQL> WITH approved AS (
+  2    SELECT r.facility_id, r.start_date, r.end_date,
+  3  	      LAG(r.end_date) OVER (PARTITION BY r.facility_id ORDER BY r.start_date, r.reservation_id) AS previous_end
+  4  	 FROM reservation r
+  5  	WHERE r.status_code IN ('APPROVED', 'COMPLETED')
+  6  	  AND r.exclusive_use = 'Y'
+  7  ), gaps AS (
+  8    SELECT facility_id, start_date, previous_end, start_date - previous_end - 1 AS gap_days
+  9  	 FROM approved
+ 10  	WHERE previous_end IS NOT NULL
+ 11  )
+ 12  SELECT f.facility_name, f.park_id,
+ 13  	    COUNT(*)					      AS consecutive_pairs,
+ 14  	    SUM(CASE WHEN g.gap_days < 0 THEN 1 ELSE 0 END)   AS overlaps,
+ 15  	    SUM(CASE WHEN g.gap_days = 0 THEN 1 ELSE 0 END)   AS back_to_back,
+ 16  	    ROUND(AVG(CASE WHEN g.gap_days >= 0 THEN g.gap_days END), 1) AS avg_free_days_between
+ 17    FROM gaps g
+ 18    JOIN facility f ON f.facility_id = g.facility_id
+ 19   GROUP BY f.facility_name, f.park_id
+ 20  HAVING SUM(CASE WHEN g.gap_days < 0 THEN 1 ELSE 0 END) > 0
+ 21   ORDER BY overlaps DESC, f.facility_name
+ 22   FETCH FIRST 15 ROWS ONLY;
+
+FACILITY_NAME                               PARK_ID CONSECUTIVE_PAIRS   OVERLAPS BACK_TO_BACK AVG_FREE_DAYS_BETWEEN                                                                                     
+---------------------------------------- ---------- ----------------- ---------- ------------ ---------------------                                                                                     
+Garfield Conservatory All Show Rooms           8480              1739        885          397                   2.5                                                                                     
+Lincoln Conservatory All Show Rooms            8480               935        341          204                   4.1                                                                                     
+Harrison Natatorium                             213               328        166           95                   4.8                                                                                     
+Lakeshore East Park                             546               386        145          151                  10.2                                                                                     
+Bessemer Pool                                    12               198         98           71                   6.8                                                                                     
+Piotrowski Pool                                 230               206         89           93                   5.7                                                                                     
+Homan Square Natatorium                         515               420         81          222                   1.9                                                                                     
+The Park at NTA Natatorium within School        525               401         72          255                   1.5                                                                                     
+Shabbona Natatorium                             148               215         60           96                   5.1                                                                                     
+Independence Natatorium                          83               168         59           71                   7.6                                                                                     
+Humboldt Pool                                   219               148         54           71                   7.3                                                                                     
+Welles Pool                                     110               255         53          103                   4.6                                                                                     
+Eckhart Crown Natatorium                        208               169         47           69                   7.1                                                                                     
+Sheridan Natatorium                             205               238         45          126                   7.4                                                                                     
+Kosciuszko Natatorium                           120               388         44          199                   1.7                                                                                     
+
+15 rows selected.
+
+SQL> SPOOL OFF

@@ -1,0 +1,301 @@
+SQL> WHENEVER SQLERROR CONTINUE
+SQL> 
+SQL> PROMPT === T1 PRIMARY KEY: park 21 already exists -> ORA-00001 (PK_PARK)
+=== T1 PRIMARY KEY: park 21 already exists -> ORA-00001 (PK_PARK)
+SQL> INSERT INTO park (park_id) VALUES (21);
+INSERT INTO park (park_id) VALUES (21)
+*
+ERROR at line 1:
+ORA-00001: unique constraint (YVAN_ADMIN.PK_PARK) violated on table YVAN_ADMIN.PARK columns (PARK_ID)
+ORA-03301: (ORA-00001 details) row with column values (PARK_ID:21) already exists
+Help: https://docs.oracle.com/error-help/db/ora-00001/ 
+
+
+SQL> 
+SQL> PROMPT === T2 PRIMARY KEY on identity: a surrogate key cannot be typed in -> ORA-32795
+=== T2 PRIMARY KEY on identity: a surrogate key cannot be typed in -> ORA-32795
+SQL> INSERT INTO facility (facility_id, facility_name) VALUES (1, 'Test field');
+INSERT INTO facility (facility_id, facility_name) VALUES (1, 'Test field')
+                      *
+ERROR at line 1:
+ORA-32795: cannot insert into a generated always identity column
+Help: https://docs.oracle.com/error-help/db/ora-32795/ 
+
+
+SQL> 
+SQL> PROMPT === T3 FOREIGN KEY: event 99999999 does not exist -> ORA-02291 (FK_RESERVATION_EVENT)
+=== T3 FOREIGN KEY: event 99999999 does not exist -> ORA-02291 (FK_RESERVATION_EVENT)
+SQL> INSERT INTO reservation (event_id, facility_id, start_date, end_date)
+  2  VALUES (99999999, (SELECT facility_id FROM facility WHERE facility_name = 'Washington Picnic Grove 01'),
+  3  	     DATE '2026-06-06', DATE '2026-06-06');
+INSERT INTO reservation (event_id, facility_id, start_date, end_date)
+*
+ERROR at line 1:
+ORA-02291: integrity constraint (YVAN_ADMIN.FK_RESERVATION_EVENT) violated - parent key not found
+Help: https://docs.oracle.com/error-help/db/ora-02291/ 
+
+
+SQL> 
+SQL> PROMPT === T4 FOREIGN KEY: unknown status code -> ORA-02291 (FK_RESERVATION_PERMIT_STATUS)
+=== T4 FOREIGN KEY: unknown status code -> ORA-02291 (FK_RESERVATION_PERMIT_STATUS)
+SQL> UPDATE reservation SET status_code = 'MAYBE'
+  2   WHERE event_id = (SELECT event_id FROM event WHERE order_number = 26932 AND ROWNUM = 1);
+UPDATE reservation SET status_code = 'MAYBE'
+*
+ERROR at line 1:
+ORA-02291: integrity constraint (YVAN_ADMIN.FK_RESERVATION_PERMIT_STATUS) violated - parent key not found
+Help: https://docs.oracle.com/error-help/db/ora-02291/ 
+
+
+SQL> 
+SQL> PROMPT === T5 NOT NULL: a facility needs a name -> ORA-01400 (NN_FACILITY_NAME)
+=== T5 NOT NULL: a facility needs a name -> ORA-01400 (NN_FACILITY_NAME)
+SQL> INSERT INTO facility (facility_name, park_id) VALUES (NULL, 21);
+INSERT INTO facility (facility_name, park_id) VALUES (NULL, 21)
+                                                      *
+ERROR at line 1:
+ORA-01400: cannot insert NULL into ("YVAN_ADMIN"."FACILITY"."FACILITY_NAME")
+Help: https://docs.oracle.com/error-help/db/ora-01400/ 
+
+
+SQL> 
+SQL> PROMPT === T6 NOT NULL: an event needs a requestor -> ORA-01400 (NN_EVENT_REQUESTOR_ID)
+=== T6 NOT NULL: an event needs a requestor -> ORA-01400 (NN_EVENT_REQUESTOR_ID)
+SQL> INSERT INTO event (requestor_id, event_type_id, event_name)
+  2  VALUES (NULL, (SELECT MIN(event_type_id) FROM event_type), 'No applicant');
+VALUES (NULL, (SELECT MIN(event_type_id) FROM event_type), 'No applicant')
+        *
+ERROR at line 2:
+ORA-01400: cannot insert NULL into ("YVAN_ADMIN"."EVENT"."REQUESTOR_ID")
+Help: https://docs.oracle.com/error-help/db/ora-01400/ 
+
+
+SQL> 
+SQL> PROMPT === T7 UNIQUE: facility name already used -> ORA-00001 (UQ_FACILITY_NAME)
+=== T7 UNIQUE: facility name already used -> ORA-00001 (UQ_FACILITY_NAME)
+SQL> INSERT INTO facility (facility_name, park_id) VALUES ('Washington Picnic Grove 01', 21);
+INSERT INTO facility (facility_name, park_id) VALUES ('Washington Picnic Grove 01', 21)
+*
+ERROR at line 1:
+ORA-00001: unique constraint (YVAN_ADMIN.UQ_FACILITY_NAME) violated on table YVAN_ADMIN.FACILITY columns (FACILITY_NAME)
+ORA-03301: (ORA-00001 details) row with column values (FACILITY_NAME:'Washington Picnic Grove 01') already exists
+Help: https://docs.oracle.com/error-help/db/ora-00001/ 
+
+
+SQL> 
+SQL> PROMPT === T8 UNIQUE (composite): same event, facility and start day twice -> ORA-00001 (UQ_RESERVATION_EVENT_FAC_START)
+=== T8 UNIQUE (composite): same event, facility and start day twice -> ORA-00001 (UQ_RESERVATION_EVENT_FAC_START)
+SQL> INSERT INTO reservation (event_id, facility_id, start_date, end_date)
+  2  SELECT event_id, facility_id, start_date, end_date FROM reservation WHERE ROWNUM = 1;
+INSERT INTO reservation (event_id, facility_id, start_date, end_date)
+*
+ERROR at line 1:
+ORA-00001: unique constraint (YVAN_ADMIN.UQ_RESERVATION_EVENT_FAC_START) violated on table YVAN_ADMIN.RESERVATION columns (EVENT_ID, FACILITY_ID, START_DATE)
+ORA-03301: (ORA-00001 details) row with column values (EVENT_ID:15782, FACILITY_ID:1236, START_DATE:31-DEC-20) already exists
+Help: https://docs.oracle.com/error-help/db/ora-00001/ 
+
+
+SQL> 
+SQL> PROMPT === T9 CHECK: end date before start date -> ORA-02290 (CK_RESERVATION_DATES)
+=== T9 CHECK: end date before start date -> ORA-02290 (CK_RESERVATION_DATES)
+SQL> UPDATE reservation SET end_date = start_date - 1
+  2   WHERE event_id = (SELECT event_id FROM event WHERE order_number = 26932 AND ROWNUM = 1);
+UPDATE reservation SET end_date = start_date - 1
+*
+ERROR at line 1:
+ORA-02290: check constraint (YVAN_ADMIN.CK_RESERVATION_DATES) violated
+Help: https://docs.oracle.com/error-help/db/ora-02290/ 
+
+
+SQL> 
+SQL> PROMPT === T10 CHECK: a real requestor must be anonymised (REQ-nnnnn), never a name -> ORA-02290 (CK_REQUESTOR_CODE)
+=== T10 CHECK: a real requestor must be anonymised (REQ-nnnnn), never a name -> ORA-02290 (CK_REQUESTOR_CODE)
+SQL> INSERT INTO requestor (requestor_code, is_system_account) VALUES ('John Smith', 'N');
+INSERT INTO requestor (requestor_code, is_system_account) VALUES ('John Smith', 'N')
+*
+ERROR at line 1:
+ORA-02290: check constraint (YVAN_ADMIN.CK_REQUESTOR_CODE) violated
+Help: https://docs.oracle.com/error-help/db/ora-02290/ 
+
+
+SQL> 
+SQL> PROMPT === T11 CHECK: exclusive_use only Y or N -> ORA-02290 (CK_RESERVATION_EXCLUSIVE)
+=== T11 CHECK: exclusive_use only Y or N -> ORA-02290 (CK_RESERVATION_EXCLUSIVE)
+SQL> UPDATE reservation SET exclusive_use = 'X' WHERE ROWNUM = 1;
+UPDATE reservation SET exclusive_use = 'X' WHERE ROWNUM = 1
+*
+ERROR at line 1:
+ORA-02290: check constraint (YVAN_ADMIN.CK_RESERVATION_EXCLUSIVE) violated
+Help: https://docs.oracle.com/error-help/db/ora-02290/ 
+
+
+SQL> 
+SQL> PROMPT === T12 CHECK: reservations are whole days -> ORA-02290 (CK_RESERVATION_START_DAY)
+=== T12 CHECK: reservations are whole days -> ORA-02290 (CK_RESERVATION_START_DAY)
+SQL> UPDATE reservation SET start_date = start_date + 0.5, end_date = end_date + 1 WHERE ROWNUM = 1;
+UPDATE reservation SET start_date = start_date + 0.5, end_date = end_date + 1 WHERE ROWNUM = 1
+*
+ERROR at line 1:
+ORA-02290: check constraint (YVAN_ADMIN.CK_RESERVATION_START_DAY) violated
+Help: https://docs.oracle.com/error-help/db/ora-02290/ 
+
+
+SQL> 
+SQL> PROMPT === T13 CHECK OPTION view: the 2020 desk cannot move a booking to 2019 -> ORA-01402
+=== T13 CHECK OPTION view: the 2020 desk cannot move a booking to 2019 -> ORA-01402
+SQL> UPDATE vw_season_2020_desk SET start_date = DATE '2019-12-31', end_date = DATE '2019-12-31' WHERE ROWNUM = 1;
+UPDATE vw_season_2020_desk SET start_date = DATE '2019-12-31', end_date = DATE '2019-12-31' WHERE ROWNUM = 1
+       *
+ERROR at line 1:
+ORA-01402: view WITH CHECK OPTION where-clause violation
+Help: https://docs.oracle.com/error-help/db/ora-01402/ 
+
+
+SQL> 
+SQL> PROMPT === T14 READ ONLY view: the public calendar cannot be changed -> ORA-42399
+=== T14 READ ONLY view: the public calendar cannot be changed -> ORA-42399
+SQL> DELETE FROM vw_public_calendar WHERE ROWNUM = 1;
+DELETE FROM vw_public_calendar WHERE ROWNUM = 1
+            *
+ERROR at line 1:
+ORA-42399: cannot perform a DML operation on a read-only view
+Help: https://docs.oracle.com/error-help/db/ora-42399/ 
+
+
+SQL> 
+SQL> PROMPT === T15 DEFAULT (must SUCCEED): status, exclusive_use and recorded_on filled in automatically
+=== T15 DEFAULT (must SUCCEED): status, exclusive_use and recorded_on filled in automatically
+SQL> INSERT INTO reservation (event_id, facility_id, start_date, end_date)
+  2  VALUES ((SELECT event_id FROM event WHERE order_number = 26932 AND ROWNUM = 1),
+  3  	     (SELECT facility_id FROM facility WHERE facility_name = 'Washington Picnic Grove 03'),
+  4  	     DATE '2026-06-06', DATE '2026-06-06');
+
+1 row created.
+
+SQL> SELECT reservation_id, status_code, exclusive_use, recorded_on
+  2    FROM reservation WHERE start_date = DATE '2026-06-06';
+
+RESERVATION_ID STATUS_CODE          E RECORDED_ON                                                                                                                                                       
+-------------- -------------------- - ------------------                                                                                                                                                
+         87388 TENTATIVE            Y 11-DEC-26                                                                                                                                                         
+
+1 row selected.
+
+SQL> 
+SQL> ROLLBACK;
+
+Rollback complete.
+
+SQL> PROMPT === All test changes rolled back.
+=== All test changes rolled back.
+SQL> 
+SQL> -- Status of every constraint (all must be ENABLED / VALIDATED; no SYS_C names)
+SQL> COLUMN table_name FORMAT A16
+SQL> COLUMN constraint_name FORMAT A32
+SQL> SELECT table_name, constraint_name, constraint_type AS type, status, validated, delete_rule
+  2    FROM user_constraints
+  3   WHERE table_name IN ('EVENT_CATEGORY','EVENT_TYPE','PARK','FACILITY','ORGANIZATION',
+  4  			   'REQUESTOR','PERMIT_STATUS','EVENT','RESERVATION')
+  5   ORDER BY table_name, constraint_type, constraint_name;
+
+TABLE_NAME       CONSTRAINT_NAME                  T STATUS   VALIDATED     DELETE_RU                                                                                                                    
+---------------- -------------------------------- - -------- ------------- ---------                                                                                                                    
+EVENT            CK_EVENT_EVENT_NAME              C ENABLED  VALIDATED                                                                                                                                  
+EVENT            CK_EVENT_ORDER_NUMBER            C ENABLED  VALIDATED                                                                                                                                  
+EVENT            NN_EVENT_EVENT_NAME              C ENABLED  VALIDATED                                                                                                                                  
+EVENT            NN_EVENT_EVENT_TYPE_ID           C ENABLED  VALIDATED                                                                                                                                  
+EVENT            NN_EVENT_ID                      C ENABLED  VALIDATED                                                                                                                                  
+EVENT            NN_EVENT_RECORDED_ON             C ENABLED  VALIDATED                                                                                                                                  
+EVENT            NN_EVENT_REQUESTOR_ID            C ENABLED  VALIDATED                                                                                                                                  
+EVENT            PK_EVENT                         P ENABLED  VALIDATED                                                                                                                                  
+EVENT            FK_EVENT_EVENT_TYPE              R ENABLED  VALIDATED     NO ACTION                                                                                                                    
+EVENT            FK_EVENT_ORGANIZATION            R ENABLED  VALIDATED     SET NULL                                                                                                                     
+EVENT            FK_EVENT_REQUESTOR               R ENABLED  VALIDATED     NO ACTION                                                                                                                    
+
+TABLE_NAME       CONSTRAINT_NAME                  T STATUS   VALIDATED     DELETE_RU                                                                                                                    
+---------------- -------------------------------- - -------- ------------- ---------                                                                                                                    
+EVENT            UQ_EVENT_NATURAL_KEY             U ENABLED  VALIDATED                                                                                                                                  
+EVENT_CATEGORY   CK_EVENT_CATEGORY_NAME           C ENABLED  VALIDATED                                                                                                                                  
+EVENT_CATEGORY   NN_EVENT_CATEGORY_ID             C ENABLED  VALIDATED                                                                                                                                  
+EVENT_CATEGORY   NN_EVENT_CATEGORY_NAME           C ENABLED  VALIDATED                                                                                                                                  
+EVENT_CATEGORY   PK_EVENT_CATEGORY                P ENABLED  VALIDATED                                                                                                                                  
+EVENT_CATEGORY   UQ_EVENT_CATEGORY_NAME           U ENABLED  VALIDATED                                                                                                                                  
+EVENT_TYPE       NN_EVENT_TYPE_CATEGORY_ID        C ENABLED  VALIDATED                                                                                                                                  
+EVENT_TYPE       NN_EVENT_TYPE_ID                 C ENABLED  VALIDATED                                                                                                                                  
+EVENT_TYPE       NN_EVENT_TYPE_TYPE_NAME          C ENABLED  VALIDATED                                                                                                                                  
+EVENT_TYPE       PK_EVENT_TYPE                    P ENABLED  VALIDATED                                                                                                                                  
+EVENT_TYPE       FK_EVENT_TYPE_EVENT_CATEGORY     R ENABLED  VALIDATED     NO ACTION                                                                                                                    
+
+TABLE_NAME       CONSTRAINT_NAME                  T STATUS   VALIDATED     DELETE_RU                                                                                                                    
+---------------- -------------------------------- - -------- ------------- ---------                                                                                                                    
+EVENT_TYPE       UQ_EVENT_TYPE_CAT_NAME           U ENABLED  VALIDATED                                                                                                                                  
+FACILITY         NN_FACILITY_ID                   C ENABLED  VALIDATED                                                                                                                                  
+FACILITY         NN_FACILITY_NAME                 C ENABLED  VALIDATED                                                                                                                                  
+FACILITY         PK_FACILITY                      P ENABLED  VALIDATED                                                                                                                                  
+FACILITY         FK_FACILITY_PARK                 R ENABLED  VALIDATED     SET NULL                                                                                                                     
+FACILITY         UQ_FACILITY_NAME                 U ENABLED  VALIDATED                                                                                                                                  
+ORGANIZATION     NN_ORGANIZATION_ID               C ENABLED  VALIDATED                                                                                                                                  
+ORGANIZATION     NN_ORGANIZATION_NAME             C ENABLED  VALIDATED                                                                                                                                  
+ORGANIZATION     PK_ORGANIZATION                  P ENABLED  VALIDATED                                                                                                                                  
+ORGANIZATION     UQ_ORGANIZATION_NAME             U ENABLED  VALIDATED                                                                                                                                  
+PARK             CK_PARK_PARK_ID                  C ENABLED  VALIDATED                                                                                                                                  
+
+TABLE_NAME       CONSTRAINT_NAME                  T STATUS   VALIDATED     DELETE_RU                                                                                                                    
+---------------- -------------------------------- - -------- ------------- ---------                                                                                                                    
+PARK             NN_PARK_PARK_ID                  C ENABLED  VALIDATED                                                                                                                                  
+PARK             PK_PARK                          P ENABLED  VALIDATED                                                                                                                                  
+PERMIT_STATUS    CK_PERMIT_STATUS_CODE            C ENABLED  VALIDATED                                                                                                                                  
+PERMIT_STATUS    CK_PERMIT_STATUS_OCCUPIES        C ENABLED  VALIDATED                                                                                                                                  
+PERMIT_STATUS    NN_PERMIT_STATUS_CODE            C ENABLED  VALIDATED                                                                                                                                  
+PERMIT_STATUS    NN_PERMIT_STATUS_NAME            C ENABLED  VALIDATED                                                                                                                                  
+PERMIT_STATUS    NN_PERMIT_STATUS_OCCUPIES        C ENABLED  VALIDATED                                                                                                                                  
+PERMIT_STATUS    PK_PERMIT_STATUS                 P ENABLED  VALIDATED                                                                                                                                  
+PERMIT_STATUS    UQ_PERMIT_STATUS_NAME            U ENABLED  VALIDATED                                                                                                                                  
+REQUESTOR        CK_REQUESTOR_CODE                C ENABLED  VALIDATED                                                                                                                                  
+REQUESTOR        CK_REQUESTOR_IS_SYSTEM           C ENABLED  VALIDATED                                                                                                                                  
+
+TABLE_NAME       CONSTRAINT_NAME                  T STATUS   VALIDATED     DELETE_RU                                                                                                                    
+---------------- -------------------------------- - -------- ------------- ---------                                                                                                                    
+REQUESTOR        NN_REQUESTOR_CODE                C ENABLED  VALIDATED                                                                                                                                  
+REQUESTOR        NN_REQUESTOR_ID                  C ENABLED  VALIDATED                                                                                                                                  
+REQUESTOR        NN_REQUESTOR_IS_SYSTEM           C ENABLED  VALIDATED                                                                                                                                  
+REQUESTOR        PK_REQUESTOR                     P ENABLED  VALIDATED                                                                                                                                  
+REQUESTOR        UQ_REQUESTOR_CODE                U ENABLED  VALIDATED                                                                                                                                  
+RESERVATION      CK_RESERVATION_DATES             C ENABLED  VALIDATED                                                                                                                                  
+RESERVATION      CK_RESERVATION_EXCLUSIVE         C ENABLED  VALIDATED                                                                                                                                  
+RESERVATION      CK_RESERVATION_START_DATE        C ENABLED  VALIDATED                                                                                                                                  
+RESERVATION      CK_RESERVATION_START_DAY         C ENABLED  VALIDATED                                                                                                                                  
+RESERVATION      NN_RESERVATION_END_DATE          C ENABLED  VALIDATED                                                                                                                                  
+RESERVATION      NN_RESERVATION_EVENT_ID          C ENABLED  VALIDATED                                                                                                                                  
+
+TABLE_NAME       CONSTRAINT_NAME                  T STATUS   VALIDATED     DELETE_RU                                                                                                                    
+---------------- -------------------------------- - -------- ------------- ---------                                                                                                                    
+RESERVATION      NN_RESERVATION_EXCLUSIVE         C ENABLED  VALIDATED                                                                                                                                  
+RESERVATION      NN_RESERVATION_FACILITY_ID       C ENABLED  VALIDATED                                                                                                                                  
+RESERVATION      NN_RESERVATION_ID                C ENABLED  VALIDATED                                                                                                                                  
+RESERVATION      NN_RESERVATION_RECORDED_ON       C ENABLED  VALIDATED                                                                                                                                  
+RESERVATION      NN_RESERVATION_START_DATE        C ENABLED  VALIDATED                                                                                                                                  
+RESERVATION      NN_RESERVATION_STATUS            C ENABLED  VALIDATED                                                                                                                                  
+RESERVATION      PK_RESERVATION                   P ENABLED  VALIDATED                                                                                                                                  
+RESERVATION      FK_RESERVATION_EVENT             R ENABLED  VALIDATED     CASCADE                                                                                                                      
+RESERVATION      FK_RESERVATION_FACILITY          R ENABLED  VALIDATED     NO ACTION                                                                                                                    
+RESERVATION      FK_RESERVATION_PERMIT_STATUS     R ENABLED  VALIDATED     NO ACTION                                                                                                                    
+RESERVATION      UQ_RESERVATION_EVENT_FAC_START   U ENABLED  VALIDATED                                                                                                                                  
+
+66 rows selected.
+
+SQL> 
+SQL> SELECT COUNT(*) AS constraints_total,
+  2  	    SUM(CASE WHEN status = 'ENABLED' AND validated = 'VALIDATED' THEN 1 ELSE 0 END) AS enabled_validated,
+  3  	    SUM(CASE WHEN constraint_name LIKE 'SYS\_C%' ESCAPE '\' THEN 1 ELSE 0 END) AS system_named
+  4    FROM user_constraints
+  5   WHERE table_name IN ('EVENT_CATEGORY','EVENT_TYPE','PARK','FACILITY','ORGANIZATION',
+  6  			   'REQUESTOR','PERMIT_STATUS','EVENT','RESERVATION');
+
+CONSTRAINTS_TOTAL ENABLED_VALIDATED SYSTEM_NAMED                                                                                                                                                        
+----------------- ----------------- ------------                                                                                                                                                        
+               66                66            0                                                                                                                                                        
+
+1 row selected.
+
+SQL> SPOOL OFF

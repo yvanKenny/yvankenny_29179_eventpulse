@@ -1,0 +1,216 @@
+SQL> WHENEVER SQLERROR CONTINUE
+SQL> SAVEPOINT before_delete_rules;
+
+Savepoint created.
+
+SQL> 
+SQL> PROMPT ===== 1. ON DELETE CASCADE: delete event #26932 (Chicago Run, REQ-00419)
+===== 1. ON DELETE CASCADE: delete event #26932 (Chicago Run, REQ-00419)
+SQL> SELECT e.event_id, e.event_name, COUNT(r.reservation_id) AS reservations_before
+  2    FROM event e LEFT JOIN reservation r ON r.event_id = e.event_id
+  3   -- expected 3
+  4   WHERE e.order_number = 26932 GROUP BY e.event_id, e.event_name;
+
+  EVENT_ID                                                                                                                                                                                              
+----------                                                                                                                                                                                              
+EVENT_NAME                                                                                                                                                                                              
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+RESERVATIONS_BEFORE                                                                                                                                                                                     
+-------------------                                                                                                                                                                                     
+      9475                                                                                                                                                                                              
+Chicago Run Spring Fun Run                                                                                                                                                                              
+                  3                                                                                                                                                                                     
+                                                                                                                                                                                                        
+
+1 row selected.
+
+SQL> -- 87385
+SQL> SELECT COUNT(*) AS all_reservations_before FROM reservation;
+
+ALL_RESERVATIONS_BEFORE                                                                                                                                                                                 
+-----------------------                                                                                                                                                                                 
+                  87385                                                                                                                                                                                 
+
+1 row selected.
+
+SQL> DELETE FROM event WHERE order_number = 26932;
+
+1 row deleted.
+
+SQL> -- 87382: 3 removed with the event
+SQL> SELECT COUNT(*) AS all_reservations_after FROM reservation;
+
+ALL_RESERVATIONS_AFTER                                                                                                                                                                                  
+----------------------                                                                                                                                                                                  
+                 87382                                                                                                                                                                                  
+
+1 row selected.
+
+SQL> -- 0
+SQL> SELECT COUNT(*) AS reservations_of_26932_after FROM vw_reservation_details WHERE order_number = 26932;
+
+RESERVATIONS_OF_26932_AFTER                                                                                                                                                                             
+---------------------------                                                                                                                                                                             
+                          0                                                                                                                                                                             
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT ===== 2. ON DELETE SET NULL: delete park 21
+===== 2. ON DELETE SET NULL: delete park 21
+SQL> -- expected 44
+SQL> SELECT COUNT(*) AS facilities_in_park_21_before FROM facility WHERE park_id = 21;
+
+FACILITIES_IN_PARK_21_BEFORE                                                                                                                                                                            
+----------------------------                                                                                                                                                                            
+                          44                                                                                                                                                                            
+
+1 row selected.
+
+SQL> -- the lakefront-wide facility(ies)
+SQL> SELECT COUNT(*) AS facilities_without_park_before FROM facility WHERE park_id IS NULL;
+
+FACILITIES_WITHOUT_PARK_BEFORE                                                                                                                                                                          
+------------------------------                                                                                                                                                                          
+                             1                                                                                                                                                                          
+
+1 row selected.
+
+SQL> DELETE FROM park WHERE park_id = 21;
+
+1 row deleted.
+
+SQL> -- expected 0
+SQL> SELECT COUNT(*) AS facilities_in_park_21_after FROM facility WHERE park_id = 21;
+
+FACILITIES_IN_PARK_21_AFTER                                                                                                                                                                             
+---------------------------                                                                                                                                                                             
+                          0                                                                                                                                                                             
+
+1 row selected.
+
+SQL> -- before + 44: kept, park set to NULL
+SQL> SELECT COUNT(*) AS facilities_without_park_after FROM facility WHERE park_id IS NULL;
+
+FACILITIES_WITHOUT_PARK_AFTER                                                                                                                                                                           
+-----------------------------                                                                                                                                                                           
+                           45                                                                                                                                                                           
+
+1 row selected.
+
+SQL> -- still 1923
+SQL> SELECT COUNT(*) AS facilities_total_after FROM facility;
+
+FACILITIES_TOTAL_AFTER                                                                                                                                                                                  
+----------------------                                                                                                                                                                                  
+                  1923                                                                                                                                                                                  
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT ===== 3. ON DELETE SET NULL: delete organization 'Chicago Run'
+===== 3. ON DELETE SET NULL: delete organization 'Chicago Run'
+SQL> SELECT COUNT(*) AS chicago_run_events_before
+  2    FROM event e JOIN organization o ON o.organization_id = e.organization_id
+  3   -- expected 6 (one was deleted in test 1)
+  4   WHERE o.organization_name = 'Chicago Run';
+
+CHICAGO_RUN_EVENTS_BEFORE                                                                                                                                                                               
+-------------------------                                                                                                                                                                               
+                        6                                                                                                                                                                               
+
+1 row selected.
+
+SQL> SELECT COUNT(*) AS events_without_org_before FROM event WHERE organization_id IS NULL;
+
+EVENTS_WITHOUT_ORG_BEFORE                                                                                                                                                                               
+-------------------------                                                                                                                                                                               
+                    16942                                                                                                                                                                               
+
+1 row selected.
+
+SQL> DELETE FROM organization WHERE organization_name = 'Chicago Run';
+
+1 row deleted.
+
+SQL> -- before + 6: events kept
+SQL> SELECT COUNT(*) AS events_without_org_after FROM event WHERE organization_id IS NULL;
+
+EVENTS_WITHOUT_ORG_AFTER                                                                                                                                                                                
+------------------------                                                                                                                                                                                
+                   16948                                                                                                                                                                                
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT ===== 4. NO ACTION: delete requestor REQ-00419, who filed events -> ORA-02292 (FK_EVENT_REQUESTOR)
+===== 4. NO ACTION: delete requestor REQ-00419, who filed events -> ORA-02292 (FK_EVENT_REQUESTOR)
+SQL> DELETE FROM requestor WHERE requestor_code = 'REQ-00419';
+DELETE FROM requestor WHERE requestor_code = 'REQ-00419'
+*
+ERROR at line 1:
+ORA-02292: integrity constraint (YVAN_ADMIN.FK_EVENT_REQUESTOR) violated - child record found
+Help: https://docs.oracle.com/error-help/db/ora-02292/ 
+
+
+SQL> -- expected 1
+SQL> SELECT COUNT(*) AS requestor_still_there FROM requestor WHERE requestor_code = 'REQ-00419';
+
+REQUESTOR_STILL_THERE                                                                                                                                                                                   
+---------------------                                                                                                                                                                                   
+                    1                                                                                                                                                                                   
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT ===== 5. NO ACTION: delete a booked facility -> ORA-02292 (FK_RESERVATION_FACILITY)
+===== 5. NO ACTION: delete a booked facility -> ORA-02292 (FK_RESERVATION_FACILITY)
+SQL> DELETE FROM facility WHERE facility_name = 'Washington Picnic Grove 02';
+DELETE FROM facility WHERE facility_name = 'Washington Picnic Grove 02'
+*
+ERROR at line 1:
+ORA-02292: integrity constraint (YVAN_ADMIN.FK_RESERVATION_FACILITY) violated - child record found
+Help: https://docs.oracle.com/error-help/db/ora-02292/ 
+
+
+SQL> SELECT COUNT(*) AS facility_still_there FROM facility WHERE facility_name = 'Washington Picnic Grove 02';
+
+FACILITY_STILL_THERE                                                                                                                                                                                    
+--------------------                                                                                                                                                                                    
+                   1                                                                                                                                                                                    
+
+1 row selected.
+
+SQL> 
+SQL> PROMPT ===== 6. NO ACTION: delete a status still in use -> ORA-02292 (FK_RESERVATION_PERMIT_STATUS)
+===== 6. NO ACTION: delete a status still in use -> ORA-02292 (FK_RESERVATION_PERMIT_STATUS)
+SQL> DELETE FROM permit_status WHERE status_code = 'APPROVED';
+DELETE FROM permit_status WHERE status_code = 'APPROVED'
+*
+ERROR at line 1:
+ORA-02292: integrity constraint (YVAN_ADMIN.FK_RESERVATION_PERMIT_STATUS) violated - child record found
+Help: https://docs.oracle.com/error-help/db/ora-02292/ 
+
+
+SQL> 
+SQL> ROLLBACK TO SAVEPOINT before_delete_rules;
+
+Rollback complete.
+
+SQL> ROLLBACK;
+
+Rollback complete.
+
+SQL> PROMPT ===== Rolled back: data restored.
+===== Rolled back: data restored.
+SQL> SELECT (SELECT COUNT(*) FROM reservation) AS reservations, (SELECT COUNT(*) FROM park) AS parks,
+  2  	    -- 87385, 351, 621
+  3  	    (SELECT COUNT(*) FROM organization) AS organizations FROM dual;
+
+RESERVATIONS      PARKS ORGANIZATIONS                                                                                                                                                                   
+------------ ---------- -------------                                                                                                                                                                   
+       87385        351           621                                                                                                                                                                   
+
+1 row selected.
+
+SQL> SPOOL OFF

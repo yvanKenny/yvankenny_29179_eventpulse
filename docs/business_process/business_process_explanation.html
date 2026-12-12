@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>EventPulse - Business Process Explanation (Phase I)</title>
+<style>
+ @page { size: A4; margin: 13mm 15mm; }
+ body { font-family: "Times New Roman", Times, serif; font-size: 11pt; line-height: 1.22; text-align: justify; color:#111; }
+ h1 { font-size: 16pt; margin: 0 0 2pt; text-align:left; }
+ h2 { font-size: 13pt; margin: 9pt 0 3pt; text-align:left; }
+ .meta { font-size: 10.5pt; color:#333; margin-bottom: 6pt; text-align:left; }
+ p { margin: 0 0 5pt; }
+ table { border-collapse: collapse; width: 100%; font-size: 9.5pt; margin: 3pt 0 5pt; line-height:1.15; text-align:left; }
+ th, td { border: 1px solid #888; padding: 2pt 4pt; vertical-align: top; }
+ th { background: #DCE6F1; }
+ .b { display:inline-block; width:14px; text-align:center; color:#fff; font-weight:bold; border-radius:7px; font-family:Arial; font-size:8.5pt; }
+ .C{background:#2E7D32}.R{background:#1565C0}.U{background:#EF6C00}.D{background:#C62828}
+ .pb { page-break-before: always; }
+</style></head><body>
+
+<h1>EventPulse: Business Process Explanation (Phase I)</h1>
+<div class="meta"><b>Student:</b> Yvan Kenny RUHUMURIZA &nbsp;|&nbsp; <b>ID:</b> 29179 &nbsp;|&nbsp; <b>Group:</b> Tuesday &nbsp;|&nbsp; <b>Course:</b> INSY 8311 Database Development with PL/SQL &nbsp;|&nbsp; <b>Instructor:</b> Eric Maniraguha<br>
+<b>Process:</b> Event booking and attendance &nbsp;|&nbsp; <b>Notation:</b> BPMN swimlanes &nbsp;|&nbsp; <b>Tool:</b> diagrams.net (draw.io) &nbsp;|&nbsp; <b>Diagram:</b> business_process_diagram.pdf</div>
+
+<h2>1. The business process</h2>
+<p><b>Purpose.</b> The process takes one event from the organizer's first request to the manager's decision about the next event: a venue is booked, shared equipment is reserved, seats are sold, tickets are paid and scanned at the gate, and attendance is turned into figures.</p>
+<p><b>Problem addressed.</b> Organizers in Kigali still book venues and equipment through spreadsheets, calls and chat groups. The same hall is promised to two events, projectors are double-reserved, events are over-sold without a fair waiting list, and turnout is counted by hand, so nobody knows the real attendance, no-show rate or revenue of an event.</p>
+<p><b>Objectives and expected outcome.</b> (1) No venue is booked for two overlapping events and no event exceeds the venue capacity; (2) equipment is never reserved beyond stock in any time window; (3) confirmed seats never exceed the event limit, and extra demand waits in a first-come, first-served list; (4) every entry is validated and recorded, so attendance rate, no-shows, revenue and ratings are known the day the event closes; (5) every change is audited. <b>Why it matters:</b> conflicts and over-selling damage the organizer's reputation and cost money, while reliable attendance figures decide which events to repeat and which resources to buy.</p>
+
+<h2>2. How the process runs</h2>
+<p><b>Start and venue decision.</b> The process starts when an organizer needs to host an event and submits a request (venue, date and time, seats, ticket price). The system consults the venue (status, capacity) and the events already booked there. At the gateway <i>Venue free?</i> the answer is <i>No</i> when the venue is under maintenance, too small, or already booked in an overlapping time window; the organizer then picks another venue or date and resubmits. When the answer is <i>Yes</i>, the system creates the event and opens registration.</p>
+<p><b>Resources.</b> The organizer requests equipment. For each item the system subtracts what overlapping events already hold from the total stock. At <i>Enough stock?</i> a shortage sends the request back to the organizer to adjust quantities; otherwise the system reserves the resources.</p>
+<p><b>Seats and payment.</b> An attendee registers. At <i>Seats left?</i> the system confirms the seat if confirmed tickets are below the event limit, or adds the attendee to the waiting list. When a confirmed attendee cancels, the system refunds the payment and automatically promotes the earliest waitlisted attendee, whose seat becomes confirmed. The attendee pays (mobile money or card); the system records the payment and issues a QR ticket.</p>
+<p><b>Gate and attendance.</b> On the day, gate staff scan the QR ticket. The system checks that the ticket is confirmed, paid and scanned within gate hours. At <i>Ticket valid?</i> an invalid ticket is refused with a reason (end event <i>Entry refused</i>); a valid one is recorded as a check-in with time and method. The attendee later checks out and gives a 1 to 5 rating.</p>
+<p><b>Closing and decision-making.</b> When the event ends, the system closes it: it computes the KPIs, releases the reserved equipment, archives the event as completed and writes the audit log. The manager reviews the attendance dashboard and decides whether to restock, reallocate resources, or repeat or drop the event (end event <i>Next event planned</i>).</p>
+<p><b>Information flow and management support.</b> Information moves from the organizer (requests) and the attendee (registrations, payments, feedback) into the system, from the gate (scans) back into the system, and finally out of the system to the manager as KPIs. Operations are supported because conflicts are refused at the moment of entry and seats are allocated fairly; management is supported because attendance rate, no-shows, revenue, cost, rating and equipment utilisation are computed from recorded facts, not estimates. Every create, update and delete is also subject to the weekday/holiday restriction and the audit log built in Phase VI.</p>
+
+<h2 class="pb">3. Actors and responsibilities</h2>
+<table>
+<tr><th style="width:22%">Actor (swimlane)</th><th style="width:16%">Kind</th><th>Responsibilities</th></tr>
+<tr><td>Event Organizer</td><td>User (external client)</td><td>Submits event requests (venue, date, seats, price); requests equipment; changes venue, date or quantities when the system refuses a request.</td></tr>
+<tr><td>EventPulse System (Oracle DB)</td><td>System</td><td>Checks venue availability, capacity and clashes; creates events; checks stock per time window and reserves equipment; confirms or waitlists seats; promotes waitlisted attendees; records payments and check-ins; validates tickets; computes KPIs; enforces the weekday/holiday rule; writes the audit log.</td></tr>
+<tr><td>Attendee</td><td>External stakeholder</td><td>Registers for events, pays tickets, cancels when needed, attends, checks out and gives feedback.</td></tr>
+<tr><td>Gate Staff</td><td>Employee (operations unit)</td><td>Scans QR tickets at the entrance, admits valid ticket holders and explains refusals.</td></tr>
+<tr><td>Manager / Analyst</td><td>Employee (management)</td><td>Reviews the attendance dashboard and decides on restocking, resource reallocation and which events to repeat.</td></tr>
+<tr><td>Payment provider (MoMo / card)</td><td>External system</td><td>Confirms the attendee's payment or refund; EventPulse stores the result, not the card or wallet details.</td></tr>
+</table>
+
+<h2>4. Data-generating activities</h2>
+<p>Badges in the diagram: <span class="b C">C</span> creates a record, <span class="b R">R</span> retrieves or consults information, <span class="b U">U</span> updates a record, <span class="b D">D</span> deletes or archives.</p>
+<table>
+<tr><th style="width:26%">Activity</th><th style="width:11%">Type</th><th>Information generated or used</th></tr>
+<tr><td>Submit event request</td><td><span class="b C">C</span></td><td>New event request: organizer, venue, start and end time, seats, ticket price.</td></tr>
+<tr><td>Check venue status, capacity and time clash</td><td><span class="b R">R</span></td><td>Reads venue status and capacity, and the events already booked in that venue for overlapping times.</td></tr>
+<tr><td>Create event and open registration</td><td><span class="b C">C</span></td><td>Event record with status OPEN.</td></tr>
+<tr><td>Request resources</td><td><span class="b C">C</span></td><td>Resource request lines: item and quantity per event.</td></tr>
+<tr><td>Check stock against overlapping reservations</td><td><span class="b R">R</span></td><td>Reads total stock and quantities already reserved by events in the same time window.</td></tr>
+<tr><td>Reserve resources</td><td><span class="b C">C</span> <span class="b U">U</span></td><td>Creates the allocation (event, resource, quantity, RESERVED); updates it when quantities change.</td></tr>
+<tr><td>Register for the event</td><td><span class="b C">C</span></td><td>Attendee profile (if new) and registration with ticket type and date.</td></tr>
+<tr><td>Confirm seat / Add to waiting list</td><td><span class="b C">C</span></td><td>Registration status CONFIRMED or WAITLISTED, decided from the count of confirmed seats.</td></tr>
+<tr><td>Seat freed: refund and promote</td><td><span class="b U">U</span></td><td>Cancelled registration set to CANCELLED; its payment set to REFUNDED; earliest waitlisted registration set to CONFIRMED.</td></tr>
+<tr><td>Record payment and issue QR ticket</td><td><span class="b C">C</span></td><td>Payment: amount (by ticket type), method, date, status PAID.</td></tr>
+<tr><td>Validate ticket</td><td><span class="b R">R</span></td><td>Reads registration status, payment status and the event's gate hours.</td></tr>
+<tr><td>Record check-in</td><td><span class="b C">C</span></td><td>Attendance: check-in time and method (QR, NFC, manual).</td></tr>
+<tr><td>Attend, check out and give feedback</td><td><span class="b C">C</span> <span class="b U">U</span></td><td>Updates attendance with check-out time; creates feedback (rating 1 to 5, comment).</td></tr>
+<tr><td>Close event</td><td><span class="b R">R</span> <span class="b U">U</span> <span class="b D">D</span></td><td>Reads attendance, payments and feedback to compute KPIs; updates allocations to RETURNED; archives the event as COMPLETED (a logical delete: it leaves the active schedule but stays for history); pending waitlist entries of the closed event are removed. Each change is written to the audit log.</td></tr>
+<tr><td>Review attendance dashboard</td><td><span class="b R">R</span></td><td>Attendance rate, no-shows, revenue, cost, average rating and resource utilisation per event.</td></tr>
+</table>
+<p><b>Link to the next phases.</b> Each information object above (venue, organizer, event, resource, allocation, attendee, registration, payment, attendance, feedback, audit entry) is a candidate entity for the Phase II normalised design, and each gateway becomes a rule enforced in PL/SQL: venue clash and capacity checks, stock check, seat limit with waiting list, and ticket validation.</p>
+</body></html>

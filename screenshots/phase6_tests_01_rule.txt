@@ -1,0 +1,115 @@
+H01  PASS  NORMAL      fn_is_weekday_or_holiday | expected Y | actual Y                                                                                                                                                     
+H02  PASS  NORMAL      fn_is_weekday_or_holiday | expected N | actual N                                                                                                                                                     
+H03  PASS  EDGE        fn_is_weekday_or_holiday | expected Y | actual Y                                                                                                                                                     
+H04  PASS  EDGE        fn_restriction_reason | expected Friday 2027-01-01 is a weekday and a public holiday (New Year's Day). | actual Friday 2027-01-01 is a weekday and a public holiday (New Year's Day).                
+H05  PASS  EDGE        pkg_ep_holiday.upcoming_holidays | expected 2027-01-01 New Year's Day; 2027-01-02 Day after New Year's Day | actual 2027-01-01 New Year's Day; 2027-01-02 Day after New Year's Day                   
+H06  PASS  EDGE        pkg_ep_holiday.upcoming_holidays | expected 2027-02-01 National Heroes' Day | actual 2027-02-01 National Heroes' Day                                                                                 
+H07  PASS  EDGE        pkg_ep_holiday.upcoming_holidays | expected 2027-01-01 New Year's Day; 2027-01-02 Day after New Year's Day | actual 2027-01-01 New Year's Day; 2027-01-02 Day after New Year's Day                   
+H08  PASS  EDGE        pkg_ep_holiday.upcoming_holidays | expected 2026-12-25 Christmas Day | actual 2026-12-25 Christmas Day                                                                                               
+[clock] test date set to Mon 2026-12-14 for this session only.                                                                                                                                                              
+W01  PASS  INVALID     trg_organization_dml_rule | expected ORA-20100 | actual ORA-20100                                                                                                                                    
+W02  PASS  INVALID     trg_organization_dml_rule | expected ORA-20100 | actual ORA-20100                                                                                                                                    
+W03  PASS  INVALID     trg_organization_dml_rule | expected ORA-20100 | actual ORA-20100                                                                                                                                    
+W04  PASS  INVALID     trg_reservation_compound | expected ORA-20100 | actual ORA-20100                                                                                                                                     
+W05  PASS  INVALID     trg_reservation_compound | expected ORA-20100 | actual ORA-20100                                                                                                                                     
+W06  PASS  INVALID     trg_reservation_compound | expected ORA-20100 | actual ORA-20100                                                                                                                                     
+W07  PASS  INVALID     prc_request_reservation + trigger | expected ORA-20100 | actual ORA-20100                                                                                                                            
+Message shown to the user: ORA-20100: INSERT on ORGANIZATION refused: Monday 2026-12-14 is a weekday. Changes are allowed only on Saturdays and Sundays that are not public holidays.
+ORA-06512: at                         
+"YVAN_ADMIN.PRC_CHECK_DML_WINDOW", line 13
+ORA-06512: at "YVAN_ADMIN.TRG_ORGANIZATION_DML_RULE", line 4
+ORA-04088: error during execution of trigger 'YVAN_ADMIN.TRG_ORGANIZATION_DML_RULE'                                 
+W08  PASS  INVALID     prc_check_dml_window | expected clear | actual clear                                                                                                                                                 
+[clock] test date set to Sat 2026-12-12 for this session only.                                                                                                                                                              
+W09  PASS  NORMAL      trg_organization_dml_rule | expected done | actual done                                                                                                                                              
+W10  PASS  NORMAL      trg_organization_dml_rule | expected done | actual done                                                                                                                                              
+W11  PASS  NORMAL      trg_organization_dml_rule | expected done | actual done                                                                                                                                              
+W12  PASS  NORMAL      trg_reservation_compound | expected done | actual done                                                                                                                                               
+A01  PASS  NORMAL      trg_reservation_compound | expected 1 | actual 1                                                                                                                                                     
+C01  PASS  INVALID     trg_reservation_compound | expected ORA-20003 | actual ORA-20003                                                                                                                                     
+C02  PASS  INVALID     trg_reservation_compound | expected ORA-20003 | actual ORA-20003                                                                                                                                     
+A02  PASS  NORMAL      trg_reservation_compound | expected DENIED / 2 | actual DENIED / 2                                                                                                                                   
+A03  PASS  EDGE        trg_reservation_compound | expected 12 | actual 12                                                                                                                                                   
+[clock] test date set to Sat 2026-12-26 for this session only.                                                                                                                                                              
+W13  PASS  INVALID     trg_organization_dml_rule | expected ORA-20100 | actual ORA-20100                                                                                                                                    
+Holiday message: ORA-20100: INSERT on ORGANIZATION refused: Saturday 2026-12-26 is a public holiday (Boxing Day). Changes are allowed only on Saturdays and Sundays that are not public holidays.
+ORA-06512: at             
+"YVAN_ADMIN.PRC_CHECK_DML_WINDOW", line 13
+ORA-06512: at "YVAN_ADMIN.TRG_ORGANIZATION_DML_RULE", line 4
+ORA-04088: error during execution of trigger 'YVAN_ADMIN.TRG_ORGANIZATION_DML_RULE'                                 
+[clock] test date set to Fri 2027-01-01 for this session only.                                                                                                                                                              
+W14  PASS  INVALID     trg_reservation_compound | expected ORA-20100 | actual ORA-20100                                                                                                                                     
+[clock] back to the real date.                                                                                                                                                                                              
+A04  PASS  NORMAL      audit_log | expected 17 | actual 17                                                                                                                                                                  
+A05  PASS  NORMAL      audit_log | expected 11 | actual 11                                                                                                                                                                  
+A06  PASS  NORMAL      audit_log | expected 17 | actual 17                                                                                                                                                                  
+A07  PASS  INVALID     trg_audit_log_append_only | expected ORA-20102 | actual ORA-20102                                                                                                                                    
+A08  PASS  INVALID     trg_audit_log_append_only | expected ORA-20102 | actual ORA-20102                                                                                                                                    
+K01  PASS  NORMAL      pkg_ep_clock | expected 2026-12-11 | actual 2026-12-11                                                                                                                                               
+
+PL/SQL procedure successfully completed.
+
+
+  AUDIT_ID DB_USER      ACTION_TIME         CHECKED_DAY             S TABLE_NAME     OPERAT RESULT  ROWS_AFFECTED REASON                                                                                                    
+---------- ------------ ------------------- ----------------------- - -------------- ------ ------- ------------- ----------------------------------------------------------------------                                    
+         1 YVAN_ADMIN   2026-12-11 19:21:25 Mon 2026-12-14          Y ORGANIZATION   INSERT DENIED                Monday 2026-12-14 is a weekday.                                                                           
+         2 YVAN_ADMIN   2026-12-11 19:21:25 Mon 2026-12-14          Y ORGANIZATION   UPDATE DENIED                Monday 2026-12-14 is a weekday.                                                                           
+         3 YVAN_ADMIN   2026-12-11 19:21:25 Mon 2026-12-14          Y ORGANIZATION   DELETE DENIED                Monday 2026-12-14 is a weekday.                                                                           
+         4 YVAN_ADMIN   2026-12-11 19:21:25 Mon 2026-12-14          Y RESERVATION    INSERT DENIED                Monday 2026-12-14 is a weekday.                                                                           
+         5 YVAN_ADMIN   2026-12-11 19:21:25 Mon 2026-12-14          Y RESERVATION    UPDATE DENIED                Monday 2026-12-14 is a weekday.                                                                           
+         6 YVAN_ADMIN   2026-12-11 19:21:25 Mon 2026-12-14          Y RESERVATION    DELETE DENIED                Monday 2026-12-14 is a weekday.                                                                           
+         7 YVAN_ADMIN   2026-12-11 19:21:25 Mon 2026-12-14          Y RESERVATION    INSERT DENIED                Monday 2026-12-14 is a weekday.                                                                           
+         8 YVAN_ADMIN   2026-12-11 19:21:25 Sat 2026-12-12          Y ORGANIZATION   INSERT ALLOWED               weekend day, no public holiday                                                                            
+         9 YVAN_ADMIN   2026-12-11 19:21:25 Sat 2026-12-12          Y ORGANIZATION   UPDATE ALLOWED               weekend day, no public holiday                                                                            
+        10 YVAN_ADMIN   2026-12-11 19:21:25 Sat 2026-12-12          Y ORGANIZATION   DELETE ALLOWED               weekend day, no public holiday                                                                            
+        11 YVAN_ADMIN   2026-12-11 19:21:25 Sat 2026-12-12          Y RESERVATION    DELETE ALLOWED             0 weekend day, no public holiday                                                                            
+
+  AUDIT_ID DB_USER      ACTION_TIME         CHECKED_DAY             S TABLE_NAME     OPERAT RESULT  ROWS_AFFECTED REASON                                                                                                    
+---------- ------------ ------------------- ----------------------- - -------------- ------ ------- ------------- ----------------------------------------------------------------------                                    
+        12 YVAN_ADMIN   2026-12-11 19:21:25 Sat 2026-12-12          Y RESERVATION    INSERT ALLOWED             1 weekend day, no public holiday                                                                            
+        13 YVAN_ADMIN   2026-12-11 19:21:25 Sat 2026-12-12          Y RESERVATION    INSERT DENIED              1 double booking: facility 1820 is already taken between 2028-01-16 and                                     
+                                                                                                                  2028-01-16                                                                                                
+                                                                                                                                                                                                                            
+        14 YVAN_ADMIN   2026-12-11 19:21:25 Sat 2026-12-12          Y RESERVATION    INSERT DENIED              2 double booking: facility 1799 is already taken between 2028-01-25 and                                     
+                                                                                                                  2028-01-25                                                                                                
+                                                                                                                                                                                                                            
+        15 YVAN_ADMIN   2026-12-11 19:21:25 Sat 2026-12-12          Y RESERVATION    UPDATE ALLOWED            12 weekend day, no public holiday                                                                            
+        16 YVAN_ADMIN   2026-12-11 19:21:25 Sat 2026-12-26          Y ORGANIZATION   INSERT DENIED                Saturday 2026-12-26 is a public holiday (Boxing Day).                                                     
+        17 YVAN_ADMIN   2026-12-11 19:21:25 Fri 2027-01-01          Y RESERVATION    INSERT DENIED                Friday 2027-01-01 is a weekday and a public holiday (New Year's Day).                                     
+        18 YVAN_ADMIN   2026-12-11 19:22:11 Sat 2026-12-12          Y ORGANIZATION   DELETE ALLOWED               weekend day, no public holiday                                                                            
+
+  AUDIT_ID DB_USER      ACTION_TIME         CHECKED_DAY             S TABLE_NAME     OPERAT RESULT  ROWS_AFFECTED REASON                                                                                                    
+---------- ------------ ------------------- ----------------------- - -------------- ------ ------- ------------- ----------------------------------------------------------------------                                    
+        19 YVAN_ADMIN   2026-12-11 19:22:11 Sat 2026-12-12          Y RESERVATION    DELETE ALLOWED             0 weekend day, no public holiday                                                                            
+        20 YVAN_ADMIN   2026-12-11 19:22:11 Sat 2026-12-12          Y EVENT          DELETE ALLOWED               weekend day, no public holiday                                                                            
+        21 YVAN_ADMIN   2026-12-11 19:22:11 Sat 2026-12-12          Y RESERVATION    DELETE ALLOWED             0 weekend day, no public holiday                                                                            
+        22 YVAN_ADMIN   2026-12-11 19:22:47 Mon 2026-12-14          Y ORGANIZATION   INSERT DENIED                Monday 2026-12-14 is a weekday.                                                                           
+        23 YVAN_ADMIN   2026-12-11 19:22:47 Mon 2026-12-14          Y ORGANIZATION   UPDATE DENIED                Monday 2026-12-14 is a weekday.                                                                           
+        24 YVAN_ADMIN   2026-12-11 19:22:47 Mon 2026-12-14          Y ORGANIZATION   DELETE DENIED                Monday 2026-12-14 is a weekday.                                                                           
+        25 YVAN_ADMIN   2026-12-11 19:22:47 Mon 2026-12-14          Y RESERVATION    INSERT DENIED                Monday 2026-12-14 is a weekday.                                                                           
+        26 YVAN_ADMIN   2026-12-11 19:22:47 Mon 2026-12-14          Y RESERVATION    UPDATE DENIED                Monday 2026-12-14 is a weekday.                                                                           
+        27 YVAN_ADMIN   2026-12-11 19:22:47 Mon 2026-12-14          Y RESERVATION    DELETE DENIED                Monday 2026-12-14 is a weekday.                                                                           
+        28 YVAN_ADMIN   2026-12-11 19:22:47 Mon 2026-12-14          Y RESERVATION    INSERT DENIED                Monday 2026-12-14 is a weekday.                                                                           
+        29 YVAN_ADMIN   2026-12-11 19:22:47 Sat 2026-12-12          Y ORGANIZATION   INSERT ALLOWED               weekend day, no public holiday                                                                            
+
+  AUDIT_ID DB_USER      ACTION_TIME         CHECKED_DAY             S TABLE_NAME     OPERAT RESULT  ROWS_AFFECTED REASON                                                                                                    
+---------- ------------ ------------------- ----------------------- - -------------- ------ ------- ------------- ----------------------------------------------------------------------                                    
+        30 YVAN_ADMIN   2026-12-11 19:22:47 Sat 2026-12-12          Y ORGANIZATION   UPDATE ALLOWED               weekend day, no public holiday                                                                            
+        31 YVAN_ADMIN   2026-12-11 19:22:47 Sat 2026-12-12          Y ORGANIZATION   DELETE ALLOWED               weekend day, no public holiday                                                                            
+        32 YVAN_ADMIN   2026-12-11 19:22:47 Sat 2026-12-12          Y RESERVATION    DELETE ALLOWED             0 weekend day, no public holiday                                                                            
+        33 YVAN_ADMIN   2026-12-11 19:22:47 Sat 2026-12-12          Y RESERVATION    INSERT ALLOWED             1 weekend day, no public holiday                                                                            
+        34 YVAN_ADMIN   2026-12-11 19:22:47 Sat 2026-12-12          Y RESERVATION    INSERT DENIED              1 double booking: facility 1820 is already taken between 2028-01-16 and                                     
+                                                                                                                  2028-01-16                                                                                                
+                                                                                                                                                                                                                            
+        35 YVAN_ADMIN   2026-12-11 19:22:47 Sat 2026-12-12          Y RESERVATION    INSERT DENIED              2 double booking: facility 1799 is already taken between 2028-01-25 and                                     
+                                                                                                                  2028-01-25                                                                                                
+                                                                                                                                                                                                                            
+        36 YVAN_ADMIN   2026-12-11 19:22:47 Sat 2026-12-12          Y RESERVATION    UPDATE ALLOWED            12 weekend day, no public holiday                                                                            
+
+  AUDIT_ID DB_USER      ACTION_TIME         CHECKED_DAY             S TABLE_NAME     OPERAT RESULT  ROWS_AFFECTED REASON                                                                                                    
+---------- ------------ ------------------- ----------------------- - -------------- ------ ------- ------------- ----------------------------------------------------------------------                                    
+        37 YVAN_ADMIN   2026-12-11 19:22:47 Sat 2026-12-26          Y ORGANIZATION   INSERT DENIED                Saturday 2026-12-26 is a public holiday (Boxing Day).                                                     
+        38 YVAN_ADMIN   2026-12-11 19:22:47 Fri 2027-01-01          Y RESERVATION    INSERT DENIED                Friday 2027-01-01 is a weekday and a public holiday (New Year's Day).                                     
+
+38 rows selected.
+

@@ -1,0 +1,268 @@
+SQL> WHENEVER SQLERROR CONTINUE
+SQL> 
+SQL> PROMPT ======================= VIEWER: may only read the public views
+======================= VIEWER: may only read the public views
+SQL> CONNECT ep_viewer01/"&viewer_pw"@&db
+Connected.
+SQL> SELECT SYS_CONTEXT('USERENV','CON_NAME') AS pdb, USER AS connected_as FROM dual;
+
+PDB                                                                                                                                                                                                     
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+CONNECTED_AS                                                                                                                                                                                            
+--------------------------------------------------------------------------------------------------------------------------------                                                                        
+TUE_29179_YVAN_EVENTPULSE_DB                                                                                                                                                                            
+EP_VIEWER01                                                                                                                                                                                             
+                                                                                                                                                                                                        
+
+1 row selected.
+
+SQL> -- allowed
+SQL> SELECT COUNT(*) AS public_calendar_rows FROM yvan_admin.vw_public_calendar;
+
+PUBLIC_CALENDAR_ROWS                                                                                                                                                                                    
+--------------------                                                                                                                                                                                    
+               75208                                                                                                                                                                                    
+
+1 row selected.
+
+SQL> PROMPT EXPECT ORA-00942 (no privilege: the table is invisible to this user)
+EXPECT ORA-00942 (no privilege: the table is invisible to this user)
+SQL> SELECT COUNT(*) FROM yvan_admin.reservation;
+SELECT COUNT(*) FROM yvan_admin.reservation
+                                *
+ERROR at line 1:
+ORA-00942: table or view "YVAN_ADMIN"."RESERVATION" does not exist
+Help: https://docs.oracle.com/error-help/db/ora-00942/ 
+
+
+SQL> PROMPT EXPECT ORA-00942
+EXPECT ORA-00942
+SQL> INSERT INTO yvan_admin.reservation (event_id, facility_id, start_date, end_date) VALUES (1, 1, SYSDATE, SYSDATE);
+INSERT INTO yvan_admin.reservation (event_id, facility_id, start_date, end_date) VALUES (1, 1, SYSDATE, SYSDATE)
+                       *
+ERROR at line 1:
+ORA-00942: table or view "YVAN_ADMIN"."RESERVATION" does not exist
+Help: https://docs.oracle.com/error-help/db/ora-00942/ 
+
+
+SQL> PROMPT EXPECT PLS-00201 (no EXECUTE on the booking procedure)
+EXPECT PLS-00201 (no EXECUTE on the booking procedure)
+SQL> DECLARE v NUMBER; BEGIN yvan_admin.prc_request_reservation(1, 'Washington Picnic Grove 01', SYSDATE + 400, SYSDATE + 400, 'Y', v); END;
+  2  /
+DECLARE v NUMBER; BEGIN yvan_admin.prc_request_reservation(1, 'Washington Picnic Grove 01', SYSDATE + 400, SYSDATE + 400, 'Y', v); END;
+                        *
+ERROR at line 1:
+ORA-06550: line 1, column 25:
+PLS-00201: identifier 'YVAN_ADMIN.PRC_REQUEST_RESERVATION' must be declared
+ORA-06550: line 1, column 25:
+PL/SQL: Statement ignored
+Help: https://docs.oracle.com/error-help/db/ora-06550/ 
+
+
+SQL> PROMPT EXPECT ORA-01031 or ORA-42399 (the calendar view is WITH READ ONLY and not granted for DML)
+EXPECT ORA-01031 or ORA-42399 (the calendar view is WITH READ ONLY and not granted for DML)
+SQL> DELETE FROM yvan_admin.vw_public_calendar WHERE ROWNUM = 1;
+DELETE FROM yvan_admin.vw_public_calendar WHERE ROWNUM = 1
+                       *
+ERROR at line 1:
+ORA-41900: missing DELETE privilege on "YVAN_ADMIN"."VW_PUBLIC_CALENDAR"
+Help: https://docs.oracle.com/error-help/db/ora-41900/ 
+
+
+SQL> 
+SQL> PROMPT ======================= CLERK: books through procedures only
+======================= CLERK: books through procedures only
+SQL> CONNECT ep_clerk01/"&clerk_pw"@&db
+Connected.
+SQL> SELECT SYS_CONTEXT('USERENV','CON_NAME') AS pdb, USER AS connected_as FROM dual;
+
+PDB                                                                                                                                                                                                     
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+CONNECTED_AS                                                                                                                                                                                            
+--------------------------------------------------------------------------------------------------------------------------------                                                                        
+TUE_29179_YVAN_EVENTPULSE_DB                                                                                                                                                                            
+EP_CLERK01                                                                                                                                                                                              
+                                                                                                                                                                                                        
+
+1 row selected.
+
+SQL> -- allowed
+SQL> SELECT COUNT(*) AS reservation_detail_rows FROM yvan_admin.vw_reservation_details;
+
+RESERVATION_DETAIL_ROWS                                                                                                                                                                                 
+-----------------------                                                                                                                                                                                 
+                  87385                                                                                                                                                                                 
+
+1 row selected.
+
+SQL> PROMPT EXPECT ORA-00942 (no UPDATE on the table: changes must go through the procedures)
+EXPECT ORA-00942 (no UPDATE on the table: changes must go through the procedures)
+SQL> UPDATE yvan_admin.reservation SET status_code = 'APPROVED' WHERE ROWNUM = 1;
+UPDATE yvan_admin.reservation SET status_code = 'APPROVED' WHERE ROWNUM = 1
+                  *
+ERROR at line 1:
+ORA-00942: table or view "YVAN_ADMIN"."RESERVATION" does not exist
+Help: https://docs.oracle.com/error-help/db/ora-00942/ 
+
+
+SQL> PROMPT EXPECT PLS-00201 (approving is a manager task)
+EXPECT PLS-00201 (approving is a manager task)
+SQL> DECLARE v VARCHAR2(20); BEGIN yvan_admin.prc_change_status(1, 'APPROVED', v); END;
+  2  /
+DECLARE v VARCHAR2(20); BEGIN yvan_admin.prc_change_status(1, 'APPROVED', v); END;
+                              *
+ERROR at line 1:
+ORA-06550: line 1, column 31:
+PLS-00201: identifier 'YVAN_ADMIN.PRC_CHANGE_STATUS' must be declared
+ORA-06550: line 1, column 31:
+PL/SQL: Statement ignored
+Help: https://docs.oracle.com/error-help/db/ora-06550/ 
+
+
+SQL> PROMPT EXPECT PLS-00201 (the test clock is not granted: employees cannot fake the date)
+EXPECT PLS-00201 (the test clock is not granted: employees cannot fake the date)
+SQL> EXEC yvan_admin.pkg_ep_clock.set_test_date(DATE '2026-12-12')
+BEGIN yvan_admin.pkg_ep_clock.set_test_date(DATE '2026-12-12'); END;
+
+      *
+ERROR at line 1:
+ORA-06550: line 1, column 7:
+PLS-00201: identifier 'YVAN_ADMIN.PKG_EP_CLOCK' must be declared
+ORA-06550: line 1, column 7:
+PL/SQL: Statement ignored
+Help: https://docs.oracle.com/error-help/db/ora-06550/ 
+
+
+SQL> PROMPT EXPECT ORA-00942 (no access to the audit log)
+EXPECT ORA-00942 (no access to the audit log)
+SQL> SELECT COUNT(*) FROM yvan_admin.audit_log;
+SELECT COUNT(*) FROM yvan_admin.audit_log
+                                *
+ERROR at line 1:
+ORA-00942: table or view "YVAN_ADMIN"."AUDIT_LOG" does not exist
+Help: https://docs.oracle.com/error-help/db/ora-00942/ 
+
+
+SQL> PROMPT Booking through the allowed procedure: on a weekday/holiday EXPECT ORA-20100, on a weekend it succeeds
+Booking through the allowed procedure: on a weekday/holiday EXPECT ORA-20100, on a weekend it succeeds
+SQL> DECLARE
+  2    v_event NUMBER;
+  3    v_res   NUMBER;
+  4  BEGIN
+  5    yvan_admin.prc_register_event('REQ-00419', NULL, 'Permit', 'Promotions', 'Clerk privilege test', NULL, v_event);
+  6    yvan_admin.prc_request_reservation(v_event, 'Washington Picnic Grove 01', TRUNC(SYSDATE) + 400, TRUNC(SYSDATE) + 400, 'Y', v_res);
+  7    DBMS_OUTPUT.PUT_LINE('Booked reservation ' || v_res || ' (weekend). Rolling back.');
+  8    ROLLBACK;
+  9  EXCEPTION
+ 10    WHEN OTHERS THEN
+ 11  	 DBMS_OUTPUT.PUT_LINE('Refused: ' || SQLERRM);
+ 12  END;
+ 13  /
+
+PL/SQL procedure successfully completed.
+
+SQL> PROMPT Safe search is allowed
+Safe search is allowed
+SQL> VARIABLE rc REFCURSOR
+SQL> EXEC yvan_admin.prc_search_facilities('washington picnic', 21, 'NAME', :rc)
+
+PL/SQL procedure successfully completed.
+
+SQL> PRINT rc
+
+FACILITY_ID FACILITY_NAME                                                                                           PARK_ID                                                                             
+----------- ---------------------------------------------------------------------------------------------------- ----------                                                                             
+       1820 Washington Picnic Grove 01                                                                                   21                                                                             
+       1821 Washington Picnic Grove 02                                                                                   21                                                                             
+       1822 Washington Picnic Grove 03                                                                                   21                                                                             
+       1823 Washington Picnic Grove 04                                                                                   21                                                                             
+       1824 Washington Picnic Grove 05                                                                                   21                                                                             
+       1825 Washington Picnic Grove 06                                                                                   21                                                                             
+       1826 Washington Picnic Grove 07                                                                                   21                                                                             
+       1827 Washington Picnic Grove 08                                                                                   21                                                                             
+       1828 Washington Picnic Grove 09                                                                                   21                                                                             
+       1829 Washington Picnic Grove 10                                                                                   21                                                                             
+       1830 Washington Picnic Grove 11                                                                                   21                                                                             
+
+FACILITY_ID FACILITY_NAME                                                                                           PARK_ID                                                                             
+----------- ---------------------------------------------------------------------------------------------------- ----------                                                                             
+       1831 Washington Picnic Grove 12                                                                                   21                                                                             
+       1832 Washington Picnic Grove 13                                                                                   21                                                                             
+       1833 Washington Picnic Grove 14                                                                                   21                                                                             
+       1834 Washington Picnic Grove 15                                                                                   21                                                                             
+       1835 Washington Picnic Grove 16                                                                                   21                                                                             
+       1836 Washington Picnic Grove 17                                                                                   21                                                                             
+       1837 Washington Picnic Grove 18                                                                                   21                                                                             
+       1838 Washington Picnic Grove 19                                                                                   21                                                                             
+
+19 rows selected.
+
+SQL> 
+SQL> PROMPT ======================= MANAGER: reads the audit log, cannot change it
+======================= MANAGER: reads the audit log, cannot change it
+SQL> CONNECT ep_manager01/"&manager_pw"@&db
+Connected.
+SQL> SELECT SYS_CONTEXT('USERENV','CON_NAME') AS pdb, USER AS connected_as FROM dual;
+
+PDB                                                                                                                                                                                                     
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+CONNECTED_AS                                                                                                                                                                                            
+--------------------------------------------------------------------------------------------------------------------------------                                                                        
+TUE_29179_YVAN_EVENTPULSE_DB                                                                                                                                                                            
+EP_MANAGER01                                                                                                                                                                                            
+                                                                                                                                                                                                        
+
+1 row selected.
+
+SQL> COLUMN db_user FORMAT A12
+SQL> COLUMN reason FORMAT A60 WORD_WRAPPED
+SQL> -- the clerk's attempts, by name
+SQL> SELECT audit_id, db_user, TO_CHAR(action_time, 'YYYY-MM-DD HH24:MI:SS') AS action_time, table_name, operation, result, reason
+  2    FROM yvan_admin.audit_log
+  3   WHERE db_user = 'EP_CLERK01' ORDER BY audit_id;
+
+  AUDIT_ID DB_USER      ACTION_TIME         TABLE_NAME                     OPERAT RESULT  REASON                                                                                                        
+---------- ------------ ------------------- ------------------------------ ------ ------- ------------------------------------------------------------                                                  
+        39 EP_CLERK01   2026-12-11 19:22:57 EVENT                          INSERT DENIED  Friday 2026-12-11 is a weekday.                                                                               
+
+1 row selected.
+
+SQL> PROMPT EXPECT ORA-01031 (SELECT only)
+EXPECT ORA-01031 (SELECT only)
+SQL> DELETE FROM yvan_admin.audit_log WHERE db_user = 'EP_CLERK01';
+DELETE FROM yvan_admin.audit_log WHERE db_user = 'EP_CLERK01'
+                       *
+ERROR at line 1:
+ORA-41900: missing DELETE privilege on "YVAN_ADMIN"."AUDIT_LOG"
+Help: https://docs.oracle.com/error-help/db/ora-41900/ 
+
+
+SQL> PROMPT EXPECT ORA-01031
+EXPECT ORA-01031
+SQL> UPDATE yvan_admin.audit_log SET result = 'ALLOWED' WHERE result = 'DENIED';
+UPDATE yvan_admin.audit_log SET result = 'ALLOWED' WHERE result = 'DENIED'
+                  *
+ERROR at line 1:
+ORA-41900: missing UPDATE privilege on "YVAN_ADMIN"."AUDIT_LOG"
+Help: https://docs.oracle.com/error-help/db/ora-41900/ 
+
+
+SQL> 
+SQL> PROMPT ======================= back to the owner
+======================= back to the owner
+SQL> CONNECT yvan_admin/"&owner_pw"@&db
+Connected.
+SQL> SELECT SYS_CONTEXT('USERENV','CON_NAME') AS pdb, USER AS connected_as FROM dual;
+
+PDB                                                                                                                                                                                                     
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+CONNECTED_AS                                                                                                                                                                                            
+--------------------------------------------------------------------------------------------------------------------------------                                                                        
+TUE_29179_YVAN_EVENTPULSE_DB                                                                                                                                                                            
+YVAN_ADMIN                                                                                                                                                                                              
+                                                                                                                                                                                                        
+
+1 row selected.
+
+SQL> UNDEFINE viewer_pw clerk_pw manager_pw owner_pw
+SQL> SPOOL OFF

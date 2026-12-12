@@ -1,0 +1,156 @@
+SQL> COLUMN db_user FORMAT A14
+SQL> COLUMN table_name FORMAT A26
+SQL> COLUMN reason FORMAT A70 WORD_WRAPPED
+SQL> 
+SQL> -- 1. the 30 most recent attempts
+SQL> SELECT * FROM (
+  2    SELECT audit_id, db_user, TO_CHAR(action_time, 'YYYY-MM-DD HH24:MI:SS') AS action_time,
+  3  	      TO_CHAR(checked_date, 'Dy YYYY-MM-DD', 'NLS_DATE_LANGUAGE=ENGLISH') AS checked_day, simulated,
+  4  	      table_name, operation, result, rows_affected, reason
+  5  	 FROM audit_log ORDER BY audit_id DESC)
+  6   WHERE ROWNUM <= 30;
+
+  AUDIT_ID DB_USER        ACTION_TIME         CHECKED_DAY             S TABLE_NAME                 OPERAT RESULT  ROWS_AFFECTED REASON                                                                                      
+---------- -------------- ------------------- ----------------------- - -------------------------- ------ ------- ------------- ----------------------------------------------------------------------                      
+        39 EP_CLERK01     2026-12-11 19:22:57 Fri 2026-12-11          N EVENT                      INSERT DENIED                Friday 2026-12-11 is a weekday.                                                             
+        38 YVAN_ADMIN     2026-12-11 19:22:47 Fri 2027-01-01          Y RESERVATION                INSERT DENIED                Friday 2027-01-01 is a weekday and a public holiday (New Year's Day).                       
+        37 YVAN_ADMIN     2026-12-11 19:22:47 Sat 2026-12-26          Y ORGANIZATION               INSERT DENIED                Saturday 2026-12-26 is a public holiday (Boxing Day).                                       
+        36 YVAN_ADMIN     2026-12-11 19:22:47 Sat 2026-12-12          Y RESERVATION                UPDATE ALLOWED            12 weekend day, no public holiday                                                              
+        35 YVAN_ADMIN     2026-12-11 19:22:47 Sat 2026-12-12          Y RESERVATION                INSERT DENIED              2 double booking: facility 1799 is already taken between 2028-01-25 and                       
+                                                                                                                                2028-01-25                                                                                  
+                                                                                                                                                                                                                            
+        34 YVAN_ADMIN     2026-12-11 19:22:47 Sat 2026-12-12          Y RESERVATION                INSERT DENIED              1 double booking: facility 1820 is already taken between 2028-01-16 and                       
+                                                                                                                                2028-01-16                                                                                  
+                                                                                                                                                                                                                            
+        33 YVAN_ADMIN     2026-12-11 19:22:47 Sat 2026-12-12          Y RESERVATION                INSERT ALLOWED             1 weekend day, no public holiday                                                              
+        32 YVAN_ADMIN     2026-12-11 19:22:47 Sat 2026-12-12          Y RESERVATION                DELETE ALLOWED             0 weekend day, no public holiday                                                              
+        31 YVAN_ADMIN     2026-12-11 19:22:47 Sat 2026-12-12          Y ORGANIZATION               DELETE ALLOWED               weekend day, no public holiday                                                              
+        30 YVAN_ADMIN     2026-12-11 19:22:47 Sat 2026-12-12          Y ORGANIZATION               UPDATE ALLOWED               weekend day, no public holiday                                                              
+        29 YVAN_ADMIN     2026-12-11 19:22:47 Sat 2026-12-12          Y ORGANIZATION               INSERT ALLOWED               weekend day, no public holiday                                                              
+        28 YVAN_ADMIN     2026-12-11 19:22:47 Mon 2026-12-14          Y RESERVATION                INSERT DENIED                Monday 2026-12-14 is a weekday.                                                             
+        27 YVAN_ADMIN     2026-12-11 19:22:47 Mon 2026-12-14          Y RESERVATION                DELETE DENIED                Monday 2026-12-14 is a weekday.                                                             
+        26 YVAN_ADMIN     2026-12-11 19:22:47 Mon 2026-12-14          Y RESERVATION                UPDATE DENIED                Monday 2026-12-14 is a weekday.                                                             
+        25 YVAN_ADMIN     2026-12-11 19:22:47 Mon 2026-12-14          Y RESERVATION                INSERT DENIED                Monday 2026-12-14 is a weekday.                                                             
+        24 YVAN_ADMIN     2026-12-11 19:22:47 Mon 2026-12-14          Y ORGANIZATION               DELETE DENIED                Monday 2026-12-14 is a weekday.                                                             
+        23 YVAN_ADMIN     2026-12-11 19:22:47 Mon 2026-12-14          Y ORGANIZATION               UPDATE DENIED                Monday 2026-12-14 is a weekday.                                                             
+        22 YVAN_ADMIN     2026-12-11 19:22:47 Mon 2026-12-14          Y ORGANIZATION               INSERT DENIED                Monday 2026-12-14 is a weekday.                                                             
+        21 YVAN_ADMIN     2026-12-11 19:22:11 Sat 2026-12-12          Y RESERVATION                DELETE ALLOWED             0 weekend day, no public holiday                                                              
+        20 YVAN_ADMIN     2026-12-11 19:22:11 Sat 2026-12-12          Y EVENT                      DELETE ALLOWED               weekend day, no public holiday                                                              
+        19 YVAN_ADMIN     2026-12-11 19:22:11 Sat 2026-12-12          Y RESERVATION                DELETE ALLOWED             0 weekend day, no public holiday                                                              
+        18 YVAN_ADMIN     2026-12-11 19:22:11 Sat 2026-12-12          Y ORGANIZATION               DELETE ALLOWED               weekend day, no public holiday                                                              
+        17 YVAN_ADMIN     2026-12-11 19:21:25 Fri 2027-01-01          Y RESERVATION                INSERT DENIED                Friday 2027-01-01 is a weekday and a public holiday (New Year's Day).                       
+        16 YVAN_ADMIN     2026-12-11 19:21:25 Sat 2026-12-26          Y ORGANIZATION               INSERT DENIED                Saturday 2026-12-26 is a public holiday (Boxing Day).                                       
+        15 YVAN_ADMIN     2026-12-11 19:21:25 Sat 2026-12-12          Y RESERVATION                UPDATE ALLOWED            12 weekend day, no public holiday                                                              
+        14 YVAN_ADMIN     2026-12-11 19:21:25 Sat 2026-12-12          Y RESERVATION                INSERT DENIED              2 double booking: facility 1799 is already taken between 2028-01-25 and                       
+                                                                                                                                2028-01-25                                                                                  
+                                                                                                                                                                                                                            
+        13 YVAN_ADMIN     2026-12-11 19:21:25 Sat 2026-12-12          Y RESERVATION                INSERT DENIED              1 double booking: facility 1820 is already taken between 2028-01-16 and                       
+                                                                                                                                2028-01-16                                                                                  
+                                                                                                                                                                                                                            
+        12 YVAN_ADMIN     2026-12-11 19:21:25 Sat 2026-12-12          Y RESERVATION                INSERT ALLOWED             1 weekend day, no public holiday                                                              
+        11 YVAN_ADMIN     2026-12-11 19:21:25 Sat 2026-12-12          Y RESERVATION                DELETE ALLOWED             0 weekend day, no public holiday                                                              
+        10 YVAN_ADMIN     2026-12-11 19:21:25 Sat 2026-12-12          Y ORGANIZATION               DELETE ALLOWED               weekend day, no public holiday                                                              
+
+30 rows selected.
+
+SQL> 
+SQL> -- 2. allowed vs denied per user
+SQL> SELECT db_user,
+  2  	    SUM(CASE WHEN result = 'ALLOWED' THEN 1 ELSE 0 END) AS allowed,
+  3  	    SUM(CASE WHEN result = 'DENIED'  THEN 1 ELSE 0 END) AS denied,
+  4  	    MAX(action_time) AS last_attempt
+  5    FROM audit_log GROUP BY db_user ORDER BY denied DESC;
+
+DB_USER           ALLOWED     DENIED LAST_ATTEMPT                                                                                                                                                                           
+-------------- ---------- ---------- ---------------------------------------------------------------------------                                                                                                            
+YVAN_ADMIN             16         22 11-DEC-26 07.22.47.534549 PM                                                                                                                                                           
+EP_CLERK01              0          1 11-DEC-26 07.22.57.500297 PM                                                                                                                                                           
+
+SQL> 
+SQL> -- 3. denied attempts per table and operation, with the most common reason
+SQL> SELECT table_name, operation, COUNT(*) AS denied,
+  2  	    STATS_MODE(SUBSTR(reason, INSTR(reason, ' is ') + 4)) AS most_common_reason
+  3    FROM audit_log WHERE result = 'DENIED'
+  4   GROUP BY table_name, operation ORDER BY denied DESC;
+
+TABLE_NAME                 OPERAT     DENIED                                                                                                                                                                                
+-------------------------- ------ ----------                                                                                                                                                                                
+MOST_COMMON_REASON                                                                                                                                                                                                          
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+RESERVATION                INSERT         10                                                                                                                                                                                
+a weekday.                                                                                                                                                                                                                  
+                                                                                                                                                                                                                            
+ORGANIZATION               INSERT          4                                                                                                                                                                                
+a public holiday (Boxing Day).                                                                                                                                                                                              
+                                                                                                                                                                                                                            
+ORGANIZATION               DELETE          2                                                                                                                                                                                
+a weekday.                                                                                                                                                                                                                  
+                                                                                                                                                                                                                            
+ORGANIZATION               UPDATE          2                                                                                                                                                                                
+a weekday.                                                                                                                                                                                                                  
+                                                                                                                                                                                                                            
+RESERVATION                DELETE          2                                                                                                                                                                                
+a weekday.                                                                                                                                                                                                                  
+                                                                                                                                                                                                                            
+RESERVATION                UPDATE          2                                                                                                                                                                                
+a weekday.                                                                                                                                                                                                                  
+                                                                                                                                                                                                                            
+EVENT                      INSERT          1                                                                                                                                                                                
+a weekday.                                                                                                                                                                                                                  
+                                                                                                                                                                                                                            
+
+7 rows selected.
+
+SQL> 
+SQL> -- 4. attempts per day of the week (real dates only: simulated test rows excluded)
+SQL> SELECT TO_CHAR(checked_date, 'Dy', 'NLS_DATE_LANGUAGE=ENGLISH') AS day, result, COUNT(*) AS attempts
+  2    FROM audit_log WHERE simulated = 'N'
+  3   GROUP BY TO_CHAR(checked_date, 'Dy', 'NLS_DATE_LANGUAGE=ENGLISH'), TO_CHAR(checked_date, 'D'), result
+  4   ORDER BY TO_CHAR(checked_date, 'D'), result;
+
+DAY          RESULT    ATTEMPTS                                                                                                                                                                                             
+------------ ------- ----------                                                                                                                                                                                             
+Fri          DENIED           1                                                                                                                                                                                             
+
+SQL> 
+SQL> -- 5. who used the test clock (should only ever be the owner)
+SQL> SELECT db_user, COUNT(*) AS simulated_attempts, MIN(action_time) AS first_use, MAX(action_time) AS last_use
+  2    FROM audit_log WHERE simulated = 'Y' GROUP BY db_user;
+
+DB_USER        SIMULATED_ATTEMPTS FIRST_USE                                                                   LAST_USE                                                                                                      
+-------------- ------------------ --------------------------------------------------------------------------- ---------------------------------------------------------------------------                                   
+YVAN_ADMIN                     38 11-DEC-26 07.21.25.060602 PM                                                11-DEC-26 07.22.47.534549 PM                                                                                  
+
+SQL> 
+SQL> -- 6. double-booking refusals caught by the compound trigger
+SQL> SELECT audit_id, db_user, action_time, operation, rows_affected, reason
+  2    FROM audit_log WHERE reason LIKE 'double booking%' ORDER BY audit_id;
+
+  AUDIT_ID DB_USER        ACTION_TIME                                                                 OPERAT ROWS_AFFECTED REASON                                                                                           
+---------- -------------- --------------------------------------------------------------------------- ------ ------------- ----------------------------------------------------------------------                           
+        13 YVAN_ADMIN     11-DEC-26 07.21.25.188606 PM                                                INSERT             1 double booking: facility 1820 is already taken between 2028-01-16 and                            
+                                                                                                                           2028-01-16                                                                                       
+                                                                                                                                                                                                                            
+        14 YVAN_ADMIN     11-DEC-26 07.21.25.203291 PM                                                INSERT             2 double booking: facility 1799 is already taken between 2028-01-25 and                            
+                                                                                                                           2028-01-25                                                                                       
+                                                                                                                                                                                                                            
+        34 YVAN_ADMIN     11-DEC-26 07.22.47.511977 PM                                                INSERT             1 double booking: facility 1820 is already taken between 2028-01-16 and                            
+                                                                                                                           2028-01-16                                                                                       
+                                                                                                                                                                                                                            
+        35 YVAN_ADMIN     11-DEC-26 07.22.47.524603 PM                                                INSERT             2 double booking: facility 1799 is already taken between 2028-01-25 and                            
+                                                                                                                           2028-01-25                                                                                       
+                                                                                                                                                                                                                            
+
+SQL> 
+SQL> -- 7. rows changed per allowed statement (large numbers = bulk jobs)
+SQL> SELECT table_name, operation, COUNT(*) AS statements, SUM(rows_affected) AS rows_changed, MAX(rows_affected) AS largest
+  2    FROM audit_log WHERE result = 'ALLOWED' AND rows_affected IS NOT NULL
+  3   GROUP BY table_name, operation ORDER BY rows_changed DESC;
+
+TABLE_NAME                 OPERAT STATEMENTS ROWS_CHANGED    LARGEST                                                                                                                                                        
+-------------------------- ------ ---------- ------------ ----------                                                                                                                                                        
+RESERVATION                UPDATE          2           24         12                                                                                                                                                        
+RESERVATION                INSERT          2            2          1                                                                                                                                                        
+RESERVATION                DELETE          4            0          0                                                                                                                                                        
+
+SQL> SPOOL OFF

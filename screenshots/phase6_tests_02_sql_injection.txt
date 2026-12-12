@@ -1,0 +1,25 @@
+
+Procedure created.
+
+Attack text: x' OR '1'='1' --                                                                                                                                                                                               
+Attack sort: facility_name, (SELECT COUNT(*) FROM audit_log)                                                                                                                                                                
+I01  PASS  NORMAL      prc_search_facilities | expected 19 rows | actual 19 rows                                                                                                                                            
+UNSAFE SQL sent to Oracle: SELECT facility_id, facility_name, park_id FROM facility WHERE UPPER(facility_name) LIKE '%X' OR '1'='1' --%' ORDER BY facility_name                                                             
+I02  PASS  INVALID     tmp_search_facilities_unsafe | expected 1923 rows | actual 1923 rows                                                                                                                                 
+I03  PASS  INVALID     prc_search_facilities | expected 0 rows | actual 0 rows                                                                                                                                              
+UNSAFE SQL sent to Oracle: SELECT facility_id, facility_name, park_id FROM facility WHERE UPPER(facility_name) LIKE '%GROVE%' ORDER BY facility_name, (SELECT COUNT(*) FROM audit_log)                                      
+I04  PASS  INVALID     tmp_search_facilities_unsafe | expected injected query executed | actual injected query executed                                                                                                     
+I05  PASS  INVALID     prc_search_facilities | expected ORA-20008 | actual ORA-20008                                                                                                                                        
+I06  PASS  INVALID     prc_search_facilities | expected 0 rows | actual 0 rows                                                                                                                                              
+I07  PASS  EDGE        prc_search_facilities | expected ORA-20008 | actual ORA-20008                                                                                                                                        
+
+PL/SQL procedure successfully completed.
+
+
+Procedure dropped.
+
+
+RESERVATION_TABLE_STILL_THERE                                                                                                                                                                                               
+-----------------------------                                                                                                                                                                                               
+                        87385                                                                                                                                                                                               
+

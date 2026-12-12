@@ -1,0 +1,149 @@
+SQL> 
+SQL> -- recompile everything that may have been invalidated by a later script
+SQL> EXEC DBMS_UTILITY.COMPILE_SCHEMA(schema => USER, compile_all => FALSE);
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> COLUMN object_name FORMAT A30
+SQL> SELECT object_type, object_name, status, TO_CHAR(last_ddl_time, 'YYYY-MM-DD HH24:MI') AS compiled_at
+  2    FROM user_objects
+  3   WHERE object_type IN ('PROCEDURE','FUNCTION','PACKAGE','PACKAGE BODY')
+  4   ORDER BY object_type, object_name;
+
+OBJECT_TYPE             OBJECT_NAME                    STATUS  COMPILED_AT                                                                                                                              
+----------------------- ------------------------------ ------- ----------------                                                                                                                         
+FUNCTION                FN_BOOKED_DAYS                 VALID   2026-12-11 19:19                                                                                                                         
+FUNCTION                FN_FACILITY_IS_FREE            VALID   2026-12-11 19:19                                                                                                                         
+FUNCTION                FN_GET_FACILITY_ID             VALID   2026-12-11 19:19                                                                                                                         
+FUNCTION                FN_REQUESTOR_APPROVAL_RATE     VALID   2026-12-11 19:19                                                                                                                         
+PACKAGE                 PKG_EP_BOOKING                 VALID   2026-12-11 19:19                                                                                                                         
+PACKAGE                 PKG_EP_CONST                   VALID   2026-12-11 19:19                                                                                                                         
+PACKAGE BODY            PKG_EP_BOOKING                 VALID   2026-12-11 19:19                                                                                                                         
+PROCEDURE               PRC_CHANGE_STATUS              VALID   2026-12-11 19:19                                                                                                                         
+PROCEDURE               PRC_NEXT_FREE_START            VALID   2026-12-11 19:19                                                                                                                         
+PROCEDURE               PRC_REGISTER_EVENT             VALID   2026-12-11 19:19                                                                                                                         
+PROCEDURE               PRC_REQUEST_RESERVATION        VALID   2026-12-11 19:19                                                                                                                         
+
+11 rows selected.
+
+SQL> 
+SQL> PROMPT Expected: 4 FUNCTION, 4 PROCEDURE, 2 PACKAGE, 1 PACKAGE BODY, all VALID
+Expected: 4 FUNCTION, 4 PROCEDURE, 2 PACKAGE, 1 PACKAGE BODY, all VALID
+SQL> PROMPT (after tests/phase5/00_test_log.sql there is a 5th procedure: PRC_TEST_RECORD)
+(after tests/phase5/00_test_log.sql there is a 5th procedure: PRC_TEST_RECORD)
+SQL> SELECT COUNT(*) AS plsql_objects,
+  2  	    SUM(CASE WHEN status = 'VALID' THEN 1 ELSE 0 END) AS valid_objects
+  3    FROM user_objects
+  4   WHERE object_type IN ('PROCEDURE','FUNCTION','PACKAGE','PACKAGE BODY');
+
+PLSQL_OBJECTS VALID_OBJECTS                                                                                                                                                                             
+------------- -------------                                                                                                                                                                             
+           11            11                                                                                                                                                                             
+
+SQL> 
+SQL> PROMPT Compilation errors (must return no rows):
+Compilation errors (must return no rows):
+SQL> COLUMN text FORMAT A90
+SQL> SELECT name, type, line, position, text FROM user_errors ORDER BY name, sequence;
+
+no rows selected
+
+SQL> 
+SQL> -- which subprograms are public in the package (private ones are NOT listed)
+SQL> SELECT object_name AS package_name, procedure_name AS public_subprogram
+  2    FROM user_procedures WHERE object_name = 'PKG_EP_BOOKING' AND procedure_name IS NOT NULL
+  3   ORDER BY procedure_name;
+
+PACKAGE_NAME                                                                                                                                                                                            
+--------------------------------------------------------------------------------------------------------------------------------                                                                        
+PUBLIC_SUBPROGRAM                                                                                                                                                                                       
+--------------------------------------------------------------------------------------------------------------------------------                                                                        
+PKG_EP_BOOKING                                                                                                                                                                                          
+BOOK_EVENT                                                                                                                                                                                              
+                                                                                                                                                                                                        
+PKG_EP_BOOKING                                                                                                                                                                                          
+EXPIRE_STALE_REQUESTS                                                                                                                                                                                   
+                                                                                                                                                                                                        
+PKG_EP_BOOKING                                                                                                                                                                                          
+PRINT_FACILITY_CALENDAR                                                                                                                                                                                 
+                                                                                                                                                                                                        
+
+SQL> 
+SQL> -- parameters and their modes (IN / OUT / IN OUT)
+SQL> COLUMN argument_name FORMAT A22
+SQL> SELECT NVL2(package_name, package_name || '.', '') || object_name AS subprogram,
+  2  	    position, argument_name, in_out, data_type
+  3    FROM user_arguments
+  4   WHERE object_name IN ('PRC_REGISTER_EVENT','PRC_REQUEST_RESERVATION','PRC_CHANGE_STATUS','PRC_NEXT_FREE_START')
+  5  	AND argument_name IS NOT NULL
+  6   ORDER BY subprogram, position;
+
+SUBPROGRAM                                                                                                                                                                                              
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  POSITION ARGUMENT_NAME          IN_OUT    DATA_TYPE                                                                                                                                                   
+---------- ---------------------- --------- ------------------------------                                                                                                                              
+PRC_CHANGE_STATUS                                                                                                                                                                                       
+         1 P_RESERVATION_ID       IN        NUMBER                                                                                                                                                      
+                                                                                                                                                                                                        
+PRC_CHANGE_STATUS                                                                                                                                                                                       
+         2 P_NEW_STATUS           IN        VARCHAR2                                                                                                                                                    
+                                                                                                                                                                                                        
+PRC_CHANGE_STATUS                                                                                                                                                                                       
+         3 P_OLD_STATUS           OUT       VARCHAR2                                                                                                                                                    
+                                                                                                                                                                                                        
+PRC_NEXT_FREE_START                                                                                                                                                                                     
+         1 P_FACILITY_NAME        IN        VARCHAR2                                                                                                                                                    
+                                                                                                                                                                                                        
+PRC_NEXT_FREE_START                                                                                                                                                                                     
+         2 P_DAYS                 IN        BINARY_INTEGER                                                                                                                                              
+                                                                                                                                                                                                        
+PRC_NEXT_FREE_START                                                                                                                                                                                     
+         3 P_START_DATE           IN/OUT    DATE                                                                                                                                                        
+                                                                                                                                                                                                        
+PRC_NEXT_FREE_START                                                                                                                                                                                     
+         4 P_EXCLUSIVE_USE        IN        CHAR                                                                                                                                                        
+                                                                                                                                                                                                        
+PRC_REGISTER_EVENT                                                                                                                                                                                      
+         1 P_REQUESTOR_CODE       IN        VARCHAR2                                                                                                                                                    
+                                                                                                                                                                                                        
+PRC_REGISTER_EVENT                                                                                                                                                                                      
+         2 P_ORGANIZATION_NAME    IN        VARCHAR2                                                                                                                                                    
+                                                                                                                                                                                                        
+PRC_REGISTER_EVENT                                                                                                                                                                                      
+         3 P_CATEGORY_NAME        IN        VARCHAR2                                                                                                                                                    
+                                                                                                                                                                                                        
+PRC_REGISTER_EVENT                                                                                                                                                                                      
+         4 P_TYPE_NAME            IN        VARCHAR2                                                                                                                                                    
+                                                                                                                                                                                                        
+PRC_REGISTER_EVENT                                                                                                                                                                                      
+         5 P_EVENT_NAME           IN        VARCHAR2                                                                                                                                                    
+                                                                                                                                                                                                        
+PRC_REGISTER_EVENT                                                                                                                                                                                      
+         6 P_ORDER_NUMBER         IN        NUMBER                                                                                                                                                      
+                                                                                                                                                                                                        
+PRC_REGISTER_EVENT                                                                                                                                                                                      
+         7 P_EVENT_ID             OUT       NUMBER                                                                                                                                                      
+                                                                                                                                                                                                        
+PRC_REQUEST_RESERVATION                                                                                                                                                                                 
+         1 P_EVENT_ID             IN        NUMBER                                                                                                                                                      
+                                                                                                                                                                                                        
+PRC_REQUEST_RESERVATION                                                                                                                                                                                 
+         2 P_FACILITY_NAME        IN        VARCHAR2                                                                                                                                                    
+                                                                                                                                                                                                        
+PRC_REQUEST_RESERVATION                                                                                                                                                                                 
+         3 P_START_DATE           IN        DATE                                                                                                                                                        
+                                                                                                                                                                                                        
+PRC_REQUEST_RESERVATION                                                                                                                                                                                 
+         4 P_END_DATE             IN        DATE                                                                                                                                                        
+                                                                                                                                                                                                        
+PRC_REQUEST_RESERVATION                                                                                                                                                                                 
+         5 P_EXCLUSIVE_USE        IN        CHAR                                                                                                                                                        
+                                                                                                                                                                                                        
+PRC_REQUEST_RESERVATION                                                                                                                                                                                 
+         6 P_RESERVATION_ID       OUT       NUMBER                                                                                                                                                      
+                                                                                                                                                                                                        
+
+20 rows selected.
+
+SQL> SPOOL OFF

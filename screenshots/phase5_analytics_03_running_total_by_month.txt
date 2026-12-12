@@ -1,0 +1,33 @@
+SQL> WITH monthly AS (
+  2    SELECT TRUNC(start_date, 'MM') AS month, COUNT(*) AS reservations
+  3  	 FROM reservation
+  4  	WHERE start_date >= DATE '2019-01-01' AND start_date < DATE '2020-01-01'
+  5  	GROUP BY TRUNC(start_date, 'MM')
+  6  )
+  7  SELECT TO_CHAR(month, 'YYYY-MM') AS month,
+  8  	    reservations,
+  9  	    SUM(reservations) OVER (ORDER BY month ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_total,
+ 10  	    ROUND(100 * SUM(reservations) OVER (ORDER BY month ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
+ 11  		  / SUM(reservations) OVER (), 1) AS cum_pct,
+ 12  	    ROUND(AVG(reservations) OVER (ORDER BY month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)) AS moving_avg_3m
+ 13    FROM monthly
+ 14   ORDER BY month;
+
+MONTH   RESERVATIONS RUNNING_TOTAL    CUM_PCT MOVING_AVG_3M                                                                                                                                             
+------- ------------ ------------- ---------- -------------                                                                                                                                             
+2019-01          272           272        2.7           272                                                                                                                                             
+2019-02          325           597        5.8           299                                                                                                                                             
+2019-03          437          1034       10.1           345                                                                                                                                             
+2019-04          454          1488       14.5           405                                                                                                                                             
+2019-05          774          2262       22.1           555                                                                                                                                             
+2019-06         1502          3764       36.7           910                                                                                                                                             
+2019-07         1999          5763       56.3          1425                                                                                                                                             
+2019-08         1391          7154       69.8          1631                                                                                                                                             
+2019-09         1101          8255       80.6          1497                                                                                                                                             
+2019-10         1242          9497       92.7          1245                                                                                                                                             
+2019-11          435          9932         97           926                                                                                                                                             
+2019-12          312         10244        100           663                                                                                                                                             
+
+12 rows selected.
+
+SQL> SPOOL OFF

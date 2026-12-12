@@ -1,0 +1,46 @@
+SQL> COLUMN category_name FORMAT A28
+SQL> WITH yearly AS (
+  2    SELECT c.category_name, EXTRACT(YEAR FROM r.start_date) AS year, COUNT(*) AS reservations
+  3  	 FROM reservation r
+  4  	 JOIN event e	       ON e.event_id = r.event_id
+  5  	 JOIN event_type t     ON t.event_type_id = e.event_type_id
+  6  	 JOIN event_category c ON c.category_id = t.category_id
+  7  	GROUP BY c.category_name, EXTRACT(YEAR FROM r.start_date)
+  8  )
+  9  SELECT category_name, year, reservations,
+ 10  	    LAG(reservations) OVER (PARTITION BY category_name ORDER BY year)	    AS previous_year,
+ 11  	    reservations - LAG(reservations) OVER (PARTITION BY category_name ORDER BY year) AS change,
+ 12  	    ROUND(100 * (reservations - LAG(reservations) OVER (PARTITION BY category_name ORDER BY year))
+ 13  		  / NULLIF(LAG(reservations) OVER (PARTITION BY category_name ORDER BY year), 0), 1) AS growth_pct
+ 14    FROM yearly
+ 15   ORDER BY category_name, year;
+
+CATEGORY_NAME                      YEAR RESERVATIONS PREVIOUS_YEAR     CHANGE GROWTH_PCT                                                                                                                
+---------------------------- ---------- ------------ ------------- ---------- ----------                                                                                                                
+Administrative Reservation         2013          662                                                                                                                                                    
+Administrative Reservation         2014         2209           662       1547      233.7                                                                                                                
+Administrative Reservation         2015         6634          2209       4425      200.3                                                                                                                
+Administrative Reservation         2016         4828          6634      -1806      -27.2                                                                                                                
+Administrative Reservation         2017         3110          4828      -1718      -35.6                                                                                                                
+Administrative Reservation         2018         3437          3110        327       10.5                                                                                                                
+Administrative Reservation         2019         3174          3437       -263       -7.7                                                                                                                
+Administrative Reservation         2020         2536          3174       -638      -20.1                                                                                                                
+Permit                             2012         4936                                                                                                                                                    
+Permit                             2013         6636          4936       1700       34.4                                                                                                                
+Permit                             2014         7712          6636       1076       16.2                                                                                                                
+Permit                             2015         7152          7712       -560       -7.3                                                                                                                
+Permit                             2016         8081          7152        929         13                                                                                                                
+Permit                             2017         7140          8081       -941      -11.6                                                                                                                
+Permit                             2018         7108          7140        -32        -.4                                                                                                                
+Permit                             2019         6515          7108       -593       -8.3                                                                                                                
+Permit                             2020         2816          6515      -3699      -56.8                                                                                                                
+Venue Rental                       2015          116                                                                                                                                                    
+Venue Rental                       2016          673           116        557      480.2                                                                                                                
+Venue Rental                       2017          540           673       -133      -19.8                                                                                                                
+Venue Rental                       2018          501           540        -39       -7.2                                                                                                                
+Venue Rental                       2019          555           501         54       10.8                                                                                                                
+Venue Rental                       2020          314           555       -241      -43.4                                                                                                                
+
+23 rows selected.
+
+SQL> SPOOL OFF

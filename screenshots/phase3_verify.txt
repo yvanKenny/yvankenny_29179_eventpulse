@@ -1,0 +1,58 @@
+
+Session altered.
+
+
+PL/SQL procedure successfully completed.
+
+
+EM_HTTPS_PORT                                                                                                                                                                                           
+-------------                                                                                                                                                                                           
+         5579                                                                                                                                                                                           
+
+1 row selected.
+
+
+PDB_NAME                       CONNECTED_AS                                                                                                                     RUN_AT                                  
+------------------------------ -------------------------------------------------------------------------------------------------------------------------------- -------------------                     
+TUE_29179_YVAN_EVENTPULSE_DB   SYS                                                                                                                              2026-12-11 19:15:27                     
+
+1 row selected.
+
+
+PDB_NAME                       OPEN_MODE  RES OPENED                                                                                                                                                    
+------------------------------ ---------- --- ----------------                                                                                                                                          
+TUE_29179_YVAN_EVENTPULSE_DB   READ WRITE NO  2026-12-11 19:15                                                                                                                                          
+
+1 row selected.
+
+
+USERNAME     ACCOUNT_STATUS                   DEFAULT_TABLESPACE             TEMPORARY_TABLESPACE                                                                                                       
+------------ -------------------------------- ------------------------------ ------------------------------                                                                                             
+YVAN_ADMIN   OPEN                             EVENTPULSE_DATA                EVENTPULSE_TEMP                                                                                                            
+
+1 row selected.
+
+
+USERNAME     TABLESPACE_NAME    QUOTA                                                                                                                                                                   
+------------ ------------------ -------------------------------------------                                                                                                                             
+YVAN_ADMIN   EVENTPULSE_IDX     UNLIMITED                                                                                                                                                               
+YVAN_ADMIN   EVENTPULSE_DATA    UNLIMITED                                                                                                                                                               
+
+2 rows selected.
+
+
+TABLESPACE_NAME    FILE_TYP    SIZE_MB AUT    NEXT_MB     MAX_MB                                                                                                                                        
+------------------ -------- ---------- --- ---------- ----------                                                                                                                                        
+EVENTPULSE_DATA    DATAFILE        100 YES         10       1024                                                                                                                                        
+EVENTPULSE_IDX     DATAFILE         50 YES         10        500                                                                                                                                        
+EVENTPULSE_TEMP    TEMPFILE         50 YES         10        500                                                                                                                                        
+
+3 rows selected.
+
+
+CDB_NAME  LOG_MODE                                                                                                                                                                                      
+--------- ------------                                                                                                                                                                                  
+FREE      ARCHIVELOG                                                                                                                                                                                    
+
+1 row selected.
+

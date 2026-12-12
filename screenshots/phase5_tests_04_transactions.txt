@@ -1,0 +1,144 @@
+SQL> 
+SQL> PROMPT ===== Starting point
+===== Starting point
+SQL> SELECT (SELECT COUNT(*) FROM event) AS events, (SELECT COUNT(*) FROM reservation) AS reservations,
+  2  	    (SELECT COUNT(*) FROM organization) AS organizations FROM dual;
+
+    EVENTS RESERVATIONS ORGANIZATIONS                                                                                                                                                                                       
+---------- ------------ -------------                                                                                                                                                                                       
+     18024        87385           621                                                                                                                                                                                       
+
+SQL> 
+SQL> PROMPT ===== T1 SAVEPOINT: keep step 1, undo step 2
+===== T1 SAVEPOINT: keep step 1, undo step 2
+SQL> DECLARE
+  2    v_a  event.event_id%TYPE;
+  3    v_b  event.event_id%TYPE;
+  4    v_n  PLS_INTEGER;
+  5  BEGIN
+  6    prc_register_event('REQ-00419', NULL, 'Permit', 'Promotions', 'T1 step one', 9999201, v_a);
+  7    SAVEPOINT sp_after_step_one;
+  8    prc_register_event('REQ-00419', NULL, 'Permit', 'Promotions', 'T1 step two', 9999202, v_b);
+  9    ROLLBACK TO sp_after_step_one;
+ 10    SELECT COUNT(*) INTO v_n FROM event WHERE order_number IN (9999201, 9999202);
+ 11    prc_test_record('T01', 'SAVEPOINT / ROLLBACK TO', 'TRANSACTION', 'register A, savepoint, register B, rollback to savepoint',
+ 12  		       '1 event left (A)', v_n || ' event left' || CASE WHEN v_n = 1 THEN ' (A)' END);
+ 13    ROLLBACK;
+ 14    SELECT COUNT(*) INTO v_n FROM event WHERE order_number IN (9999201, 9999202);
+ 15    prc_test_record('T02', 'ROLLBACK', 'TRANSACTION', 'full rollback afterwards', '0', TO_CHAR(v_n));
+ 16  END;
+ 17  /
+T01  PASS  TRANSACTION SAVEPOINT / ROLLBACK TO | expected 1 event left (A) | actual 1 event left (A)                                                                                                                        
+T02  PASS  TRANSACTION ROLLBACK | expected 0 | actual 0                                                                                                                                                                     
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> PROMPT ===== T2 a failure part-way leaves the data unchanged
+===== T2 a failure part-way leaves the data unchanged
+SQL> SELECT (SELECT COUNT(*) FROM event) AS events_before, (SELECT COUNT(*) FROM reservation) AS reservations_before,
+  2  	    (SELECT COUNT(*) FROM organization) AS organizations_before FROM dual;
+
+EVENTS_BEFORE RESERVATIONS_BEFORE ORGANIZATIONS_BEFORE                                                                                                                                                                      
+------------- ------------------- --------------------                                                                                                                                                                      
+        18024               87385                  621                                                                                                                                                                      
+
+SQL> DECLARE
+  2    v_event_id  event.event_id%TYPE;
+  3    v_made	   PLS_INTEGER;
+  4    v_base	   DATE := TRUNC(SYSDATE) + 400;
+  5  BEGIN
+  6    -- first facility free, second listed twice -> the second copy fails as a duplicate/busy booking
+  7    pkg_ep_booking.book_event('REQ-00419', 'T2 Org Must Vanish', 'Permit', 'Promotions', 'T2 failing booking', NULL,
+  8  				 pkg_ep_booking.t_facility_names('Washington Picnic Grove 01', 'Washington Picnic Grove 01'),
+  9  				 v_base, v_base, 'Y', v_event_id, v_made);
+ 10  EXCEPTION
+ 11    WHEN OTHERS THEN
+ 12  	 DBMS_OUTPUT.PUT_LINE('Expected failure: ' || SQLERRM);
+ 13  END;
+ 14  /
+[pkg_ep_booking] reserved Washington Picnic Grove 01 as reservation 127965                                                                                                                                                  
+[pkg_ep_booking] booking cancelled after 1 facilities: Washington Picnic Grove 01 is already booked between 2028-01-15 and 2028-01-15. Try prc_next_free_start to find a free date.                                         
+Expected failure: ORA-20003: Booking cancelled, nothing was saved. Washington Picnic Grove 01 is already booked between 2028-01-15 and 2028-01-15. Try prc_next_free_start to find a free date.                             
+
+PL/SQL procedure successfully completed.
+
+SQL> SELECT (SELECT COUNT(*) FROM event) AS events_after, (SELECT COUNT(*) FROM reservation) AS reservations_after,
+  2  	    (SELECT COUNT(*) FROM organization) AS organizations_after,
+  3  	    (SELECT COUNT(*) FROM organization WHERE organization_name = 'T2 Org Must Vanish') AS t2_org_rows FROM dual;
+
+EVENTS_AFTER RESERVATIONS_AFTER ORGANIZATIONS_AFTER T2_ORG_ROWS                                                                                                                                                             
+------------ ------------------ ------------------- -----------                                                                                                                                                             
+       18024              87385                 621           0                                                                                                                                                             
+
+SQL> DECLARE
+  2    v_n    PLS_INTEGER;
+  3    v_org  PLS_INTEGER;
+  4  BEGIN
+  5    SELECT COUNT(*) INTO v_n   FROM event WHERE event_name = 'T2 failing booking';
+  6    SELECT COUNT(*) INTO v_org FROM organization WHERE organization_name = 'T2 Org Must Vanish';
+  7    prc_test_record('T03', 'pkg_ep_booking.book_event', 'TRANSACTION', 'same facility twice in one booking',
+  8  		       '0 events, 0 orgs left', v_n || ' events, ' || v_org || ' orgs left');
+  9  END;
+ 10  /
+T03  PASS  TRANSACTION pkg_ep_booking.book_event | expected 0 events, 0 orgs left | actual 0 events, 0 orgs left                                                                                                            
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> PROMPT ===== T3 COMMIT makes it permanent (then clean up and COMMIT again)
+===== T3 COMMIT makes it permanent (then clean up and COMMIT again)
+SQL> DECLARE
+  2    v_event_id  event.event_id%TYPE;
+  3    v_made	   PLS_INTEGER;
+  4  BEGIN
+  5    pkg_ep_booking.book_event('REQ-00419', NULL, 'Permit', 'Promotions', 'T3 committed booking', 9999301,
+  6  				 pkg_ep_booking.t_facility_names('Washington Picnic Grove 01'),
+  7  				 TRUNC(SYSDATE) + 400, TRUNC(SYSDATE) + 400, 'Y', v_event_id, v_made);
+  8    -- the caller decides: the whole booking is now permanent
+  9    COMMIT;
+ 10  END;
+ 11  /
+[pkg_ep_booking] reserved Washington Picnic Grove 01 as reservation 127966                                                                                                                                                  
+[pkg_ep_booking] event 22231 booked with 1 facilities (not yet committed).                                                                                                                                                  
+
+PL/SQL procedure successfully completed.
+
+SQL> -- too late: a rollback cannot undo committed work
+SQL> ROLLBACK;
+
+Rollback complete.
+
+SQL> SELECT COUNT(*) AS t3_reservations_after_commit_and_rollback
+  2    -- 1
+  3    FROM reservation r JOIN event e ON e.event_id = r.event_id WHERE e.order_number = 9999301;
+
+T3_RESERVATIONS_AFTER_COMMIT_AND_ROLLBACK                                                                                                                                                                                   
+-----------------------------------------                                                                                                                                                                                   
+                                        1                                                                                                                                                                                   
+
+SQL> DECLARE
+  2    v_n PLS_INTEGER;
+  3  BEGIN
+  4    SELECT COUNT(*) INTO v_n FROM reservation r JOIN event e ON e.event_id = r.event_id WHERE e.order_number = 9999301;
+  5    prc_test_record('T04', 'COMMIT', 'TRANSACTION', 'commit, then rollback', '1 reservation kept', v_n || ' reservation kept');
+  6    -- ON DELETE CASCADE removes its reservation
+  7    DELETE FROM event WHERE order_number = 9999301;
+  8    COMMIT;
+  9  END;
+ 10  /
+T04  PASS  TRANSACTION COMMIT | expected 1 reservation kept | actual 1 reservation kept                                                                                                                                     
+
+PL/SQL procedure successfully completed.
+
+SQL> 
+SQL> PROMPT ===== End point (must equal the starting point)
+===== End point (must equal the starting point)
+SQL> SELECT (SELECT COUNT(*) FROM event) AS events, (SELECT COUNT(*) FROM reservation) AS reservations,
+  2  	    (SELECT COUNT(*) FROM organization) AS organizations FROM dual;
+
+    EVENTS RESERVATIONS ORGANIZATIONS                                                                                                                                                                                       
+---------- ------------ -------------                                                                                                                                                                                       
+     18024        87385           621                                                                                                                                                                                       
+
+SQL> SPOOL OFF

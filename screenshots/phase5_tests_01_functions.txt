@@ -1,0 +1,107 @@
+F01  PASS  NORMAL      fn_get_facility_id | expected 1820 | actual 1820                                                                                                                                                     
+F02  PASS  EDGE        fn_get_facility_id | expected 1820 | actual 1820                                                                                                                                                     
+F03  PASS  INVALID     fn_get_facility_id | expected ORA-20001 | actual ORA-20001                                                                                                                                           
+F04  PASS  INVALID     fn_get_facility_id | expected ORA-20008 | actual ORA-20008                                                                                                                                           
+F05  PASS  NORMAL      fn_facility_is_free | expected Y | actual Y                                                                                                                                                          
+F06  PASS  NORMAL      fn_facility_is_free | expected N | actual N                                                                                                                                                          
+F07  PASS  EDGE        fn_facility_is_free | expected N | actual N                                                                                                                                                          
+F08  PASS  EDGE        fn_facility_is_free | expected Y | actual Y                                                                                                                                                          
+F09  PASS  EDGE        fn_facility_is_free | expected Y | actual Y                                                                                                                                                          
+F10  PASS  EDGE        fn_facility_is_free | expected N | actual N                                                                                                                                                          
+F11  PASS  EDGE        fn_facility_is_free | expected Y | actual Y                                                                                                                                                          
+F12  PASS  INVALID     fn_facility_is_free | expected ORA-20002 | actual ORA-20002                                                                                                                                          
+F13  PASS  INVALID     fn_facility_is_free | expected ORA-20001 | actual ORA-20001                                                                                                                                          
+F14  PASS  NORMAL      fn_booked_days | expected 3 | actual 3                                                                                                                                                               
+F15  PASS  EDGE        fn_booked_days | expected 1 | actual 1                                                                                                                                                               
+F16  PASS  EDGE        fn_booked_days | expected 0 | actual 0                                                                                                                                                               
+F17  PASS  NORMAL      fn_booked_days | expected 2 | actual 2                                                                                                                                                               
+F18  PASS  INVALID     fn_booked_days | expected ORA-20002 | actual ORA-20002                                                                                                                                               
+F19  PASS  NORMAL      fn_requestor_approval_rate | expected 55.6 | actual 55.6                                                                                                                                             
+F20  PASS  EDGE        fn_requestor_approval_rate | expected 55.6 | actual 55.6                                                                                                                                             
+F21  PASS  EDGE        fn_requestor_approval_rate | expected NULL | actual NULL                                                                                                                                             
+F22  PASS  INVALID     fn_requestor_approval_rate | expected ORA-20006 | actual ORA-20006                                                                                                                                   
+F23  PASS  INVALID     fn_requestor_approval_rate | expected ORA-20008 | actual ORA-20008                                                                                                                                   
+
+PL/SQL procedure successfully completed.
+
+
+FACILITY_NAME                                                                                                                                                                                                               
+----------------------------------------------------------------------------------------------------                                                                                                                        
+FREE_ON_2019_06_01                                                                                                                                                                                                          
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+BOOKED_DAYS_JUNE_2019                                                                                                                                                                                                       
+---------------------                                                                                                                                                                                                       
+Washington Picnic Grove 01                                                                                                                                                                                                  
+N                                                                                                                                                                                                                           
+                    2                                                                                                                                                                                                       
+                                                                                                                                                                                                                            
+Washington Picnic Grove 02                                                                                                                                                                                                  
+N                                                                                                                                                                                                                           
+                    2                                                                                                                                                                                                       
+
+FACILITY_NAME                                                                                                                                                                                                               
+----------------------------------------------------------------------------------------------------                                                                                                                        
+FREE_ON_2019_06_01                                                                                                                                                                                                          
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+BOOKED_DAYS_JUNE_2019                                                                                                                                                                                                       
+---------------------                                                                                                                                                                                                       
+                                                                                                                                                                                                                            
+Washington Picnic Grove 03                                                                                                                                                                                                  
+N                                                                                                                                                                                                                           
+                    2                                                                                                                                                                                                       
+                                                                                                                                                                                                                            
+Washington Picnic Grove 04                                                                                                                                                                                                  
+N                                                                                                                                                                                                                           
+
+FACILITY_NAME                                                                                                                                                                                                               
+----------------------------------------------------------------------------------------------------                                                                                                                        
+FREE_ON_2019_06_01                                                                                                                                                                                                          
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+BOOKED_DAYS_JUNE_2019                                                                                                                                                                                                       
+---------------------                                                                                                                                                                                                       
+                    1                                                                                                                                                                                                       
+                                                                                                                                                                                                                            
+Washington Picnic Grove 05                                                                                                                                                                                                  
+Y                                                                                                                                                                                                                           
+                    0                                                                                                                                                                                                       
+                                                                                                                                                                                                                            
+Washington Picnic Grove 06                                                                                                                                                                                                  
+
+FACILITY_NAME                                                                                                                                                                                                               
+----------------------------------------------------------------------------------------------------                                                                                                                        
+FREE_ON_2019_06_01                                                                                                                                                                                                          
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+BOOKED_DAYS_JUNE_2019                                                                                                                                                                                                       
+---------------------                                                                                                                                                                                                       
+Y                                                                                                                                                                                                                           
+                    0                                                                                                                                                                                                       
+                                                                                                                                                                                                                            
+Washington Picnic Grove 07                                                                                                                                                                                                  
+Y                                                                                                                                                                                                                           
+                    0                                                                                                                                                                                                       
+                                                                                                                                                                                                                            
+
+FACILITY_NAME                                                                                                                                                                                                               
+----------------------------------------------------------------------------------------------------                                                                                                                        
+FREE_ON_2019_06_01                                                                                                                                                                                                          
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+BOOKED_DAYS_JUNE_2019                                                                                                                                                                                                       
+---------------------                                                                                                                                                                                                       
+Washington Picnic Grove 08                                                                                                                                                                                                  
+Y                                                                                                                                                                                                                           
+                    0                                                                                                                                                                                                       
+                                                                                                                                                                                                                            
+Washington Picnic Grove 09                                                                                                                                                                                                  
+Y                                                                                                                                                                                                                           
+                    1                                                                                                                                                                                                       
+
+FACILITY_NAME                                                                                                                                                                                                               
+----------------------------------------------------------------------------------------------------                                                                                                                        
+FREE_ON_2019_06_01                                                                                                                                                                                                          
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+BOOKED_DAYS_JUNE_2019                                                                                                                                                                                                       
+---------------------                                                                                                                                                                                                       
+                                                                                                                                                                                                                            
+
+9 rows selected.
+

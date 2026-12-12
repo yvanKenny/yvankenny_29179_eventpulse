@@ -1,0 +1,172 @@
+SQL> 
+SQL> 
+SQL> SELECT COUNT(*) AS rows_to_cancel FROM reservation
+  2   WHERE status_code IN ('TENTATIVE','ON_HOLD','WAITING_DECISION') AND end_date < DATE '2013-07-01';
+
+ROWS_TO_CANCEL                                                                  
+--------------                                                                  
+           408                                                                  
+
+Elapsed: 00:00:00.02
+SQL> 
+SQL> -- ======================= Transaction A: BULK (new session)
+SQL> CONNECT yvan_admin/"&owner_pw"@&db
+Connected.
+SQL> SET SERVEROUTPUT ON
+SQL> -- a Saturday: changes allowed (no comment after EXEC: SQL*Plus would wrap it into the block)
+SQL> EXEC pkg_ep_clock.set_test_date(DATE '2026-12-12')
+[clock] test date set to Sat 2026-12-12 for this session only.                  
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.01
+SQL> 
+SQL> ALTER SESSION SET STATISTICS_LEVEL = ALL;
+
+Session altered.
+
+Elapsed: 00:00:00.00
+SQL> ALTER SESSION SET TIMED_STATISTICS = TRUE;
+
+Session altered.
+
+Elapsed: 00:00:00.00
+SQL> ALTER SESSION SET TRACEFILE_IDENTIFIER = 'ep_A_bulk';
+
+Session altered.
+
+Elapsed: 00:00:00.00
+SQL> EXEC DBMS_SESSION.SESSION_TRACE_ENABLE(waits => TRUE, binds => FALSE)
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.02
+SQL> DECLARE
+  2    v_rows PLS_INTEGER;
+  3  BEGIN
+  4    pkg_ep_booking.expire_stale_requests(DATE '2013-07-01', v_rows);
+  5    DBMS_OUTPUT.PUT_LINE('A (bulk) cancelled ' || v_rows || ' rows');
+  6  END;
+  7  /
+[pkg_ep_booking] 408 stale requests cancelled in 1 batches (not yet committed). 
+A (bulk) cancelled 408 rows                                                     
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:01.52
+SQL> ROLLBACK;
+
+Rollback complete.
+
+Elapsed: 00:00:00.02
+SQL> EXEC DBMS_SESSION.SESSION_TRACE_DISABLE
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.00
+SQL> SELECT value AS trace_file_A FROM v$diag_info WHERE name = 'Default Trace File';
+
+TRACE_FILE_A                                                                    
+--------------------------------------------------------------------------------
+C:\APP\ORACLE\PRODUCT\26AI\diag\rdbms\free\free\trace\free_ora_11936_ep_A_bulk.t
+rc                                                                              
+                                                                                
+
+Elapsed: 00:00:00.00
+SQL> 
+SQL> -- ======================= Transaction B: ROW BY ROW (new session)
+SQL> CONNECT yvan_admin/"&owner_pw"@&db
+Connected.
+SQL> SET SERVEROUTPUT ON
+SQL> -- a Saturday: changes allowed (no comment after EXEC: SQL*Plus would wrap it into the block)
+SQL> EXEC pkg_ep_clock.set_test_date(DATE '2026-12-12')
+[clock] test date set to Sat 2026-12-12 for this session only.                  
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.00
+SQL> 
+SQL> ALTER SESSION SET STATISTICS_LEVEL = ALL;
+
+Session altered.
+
+Elapsed: 00:00:00.01
+SQL> ALTER SESSION SET TIMED_STATISTICS = TRUE;
+
+Session altered.
+
+Elapsed: 00:00:00.00
+SQL> ALTER SESSION SET TRACEFILE_IDENTIFIER = 'ep_B_rowbyrow';
+
+Session altered.
+
+Elapsed: 00:00:00.00
+SQL> EXEC DBMS_SESSION.SESSION_TRACE_ENABLE(waits => TRUE, binds => FALSE)
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.01
+SQL> DECLARE
+  2    v_old   reservation.status_code%TYPE;
+  3    v_rows  PLS_INTEGER := 0;
+  4  BEGIN
+  5    FOR r IN (SELECT reservation_id FROM reservation
+  6  		  WHERE status_code IN ('TENTATIVE','ON_HOLD','WAITING_DECISION')
+  7  		    AND end_date < DATE '2013-07-01') LOOP
+  8  	 prc_change_status(r.reservation_id, 'CANCELLED', v_old);
+  9  	 v_rows := v_rows + 1;
+ 10    END LOOP;
+ 11    DBMS_OUTPUT.PUT_LINE('B (row by row) cancelled ' || v_rows || ' rows');
+ 12  END;
+ 13  /
+B (row by row) cancelled 408 rows                                               
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:01.99
+SQL> ROLLBACK;
+
+Rollback complete.
+
+Elapsed: 00:00:00.02
+SQL> EXEC DBMS_SESSION.SESSION_TRACE_DISABLE
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.00
+SQL> SELECT value AS trace_file_B FROM v$diag_info WHERE name = 'Default Trace File';
+
+TRACE_FILE_B                                                                    
+--------------------------------------------------------------------------------
+C:\APP\ORACLE\PRODUCT\26AI\diag\rdbms\free\free\trace\free_ora_20504_ep_B_rowbyr
+ow.trc                                                                          
+                                                                                
+
+Elapsed: 00:00:00.00
+SQL> 
+SQL> EXEC pkg_ep_clock.clear_test_date
+[clock] back to the real date.                                                  
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.00
+SQL> 
+SQL> -- audit rows each transaction produced
+SQL> SELECT TO_CHAR(action_time, 'HH24:MI') AS minute, result, COUNT(*) AS audit_rows, SUM(rows_affected) AS rows_changed
+  2    FROM audit_log WHERE action_time > SYSTIMESTAMP - INTERVAL '15' MINUTE AND table_name = 'RESERVATION'
+  3   GROUP BY TO_CHAR(action_time, 'HH24:MI'), result ORDER BY 1;
+
+MINUT RESULT  AUDIT_ROWS ROWS_CHANGED                                           
+----- ------- ---------- ------------                                           
+19:21 ALLOWED          3           13                                           
+19:21 DENIED           7            3                                           
+19:22 ALLOWED          5           13                                           
+19:22 DENIED           7            3                                           
+19:23 DENIED           2                                                        
+19:24 ALLOWED        816          816                                           
+19:25 ALLOWED        816          816                                           
+
+7 rows selected.
+
+Elapsed: 00:00:00.01
+SQL> SPOOL OFF

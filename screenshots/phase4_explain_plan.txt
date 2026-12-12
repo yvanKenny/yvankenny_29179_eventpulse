@@ -1,0 +1,156 @@
+SQL> 
+SQL> -- ---------- BEFORE: make the index invisible so the optimizer ignores it ----------
+SQL> ALTER INDEX idx_reservation_facility_dates INVISIBLE;
+
+Index altered.
+
+SQL> 
+SQL> EXPLAIN PLAN SET STATEMENT_ID = 'BEFORE' FOR
+  2  SELECT r.reservation_id, r.event_id, r.start_date, r.end_date, r.status_code
+  3    FROM reservation r
+  4   WHERE r.facility_id = (SELECT facility_id FROM facility WHERE facility_name = 'Washington Picnic Grove 01')
+  5  	AND r.start_date <= DATE '2019-06-30'
+  6  	AND r.end_date	 >= DATE '2019-06-01';
+
+Explained.
+
+SQL> 
+SQL> SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, 'BEFORE', 'TYPICAL'));
+
+PLAN_TABLE_OUTPUT                                                                                                                                                                                       
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Plan hash value: 1420549187                                                                                                                                                                             
+                                                                                                                                                                                                        
+-------------------------------------------------------------------------------------------------                                                                                                       
+| Id  | Operation                    | Name             | Rows  | Bytes | Cost (%CPU)| Time     |                                                                                                       
+-------------------------------------------------------------------------------------------------                                                                                                       
+|   0 | SELECT STATEMENT             |                  |     6 |   240 |   208   (1)| 00:00:01 |                                                                                                       
+|*  1 |  TABLE ACCESS FULL           | RESERVATION      |     6 |   240 |   206   (1)| 00:00:01 |                                                                                                       
+|   2 |   TABLE ACCESS BY INDEX ROWID| FACILITY         |     1 |    30 |     2   (0)| 00:00:01 |                                                                                                       
+|*  3 |    INDEX UNIQUE SCAN         | UQ_FACILITY_NAME |     1 |       |     1   (0)| 00:00:01 |                                                                                                       
+-------------------------------------------------------------------------------------------------                                                                                                       
+                                                                                                                                                                                                        
+Predicate Information (identified by operation id):                                                                                                                                                     
+---------------------------------------------------                                                                                                                                                     
+                                                                                                                                                                                                        
+   1 - filter("R"."END_DATE">=TO_DATE(' 2019-06-01 00:00:00', 'syyyy-mm-dd hh24:mi:ss')                                                                                                                 
+              AND "R"."START_DATE"<=TO_DATE(' 2019-06-30 00:00:00', 'syyyy-mm-dd hh24:mi:ss') AND                                                                                                       
+              TRUNC(INTERNAL_FUNCTION("START_DATE"))<=TO_DATE(' 2019-06-30 00:00:00', 'syyyy-mm-dd                                                                                                      
+              hh24:mi:ss') AND TRUNC(INTERNAL_FUNCTION("START_DATE"))>=TO_DATE(' 2012-01-01 00:00:00',                                                                                                  
+              'syyyy-mm-dd hh24:mi:ss') AND "R"."FACILITY_ID"= (SELECT "FACILITY_ID" FROM "FACILITY"                                                                                                    
+              "FACILITY" WHERE "FACILITY_NAME"='Washington Picnic Grove 01'))                                                                                                                           
+   3 - access("FACILITY_NAME"='Washington Picnic Grove 01')                                                                                                                                             
+
+21 rows selected.
+
+SQL> 
+SQL> -- ---------- AFTER: index visible again ----------
+SQL> ALTER INDEX idx_reservation_facility_dates VISIBLE;
+
+Index altered.
+
+SQL> 
+SQL> EXPLAIN PLAN SET STATEMENT_ID = 'AFTER' FOR
+  2  SELECT r.reservation_id, r.event_id, r.start_date, r.end_date, r.status_code
+  3    FROM reservation r
+  4   WHERE r.facility_id = (SELECT facility_id FROM facility WHERE facility_name = 'Washington Picnic Grove 01')
+  5  	AND r.start_date <= DATE '2019-06-30'
+  6  	AND r.end_date	 >= DATE '2019-06-01';
+
+Explained.
+
+SQL> 
+SQL> SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, 'AFTER', 'TYPICAL'));
+
+PLAN_TABLE_OUTPUT                                                                                                                                                                                       
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Plan hash value: 426117673                                                                                                                                                                              
+                                                                                                                                                                                                        
+----------------------------------------------------------------------------------------------------------------------                                                                                  
+| Id  | Operation                           | Name                           | Rows  | Bytes | Cost (%CPU)| Time     |                                                                                  
+----------------------------------------------------------------------------------------------------------------------                                                                                  
+|   0 | SELECT STATEMENT                    |                                |     6 |   240 |     9   (0)| 00:00:01 |                                                                                  
+|   1 |  TABLE ACCESS BY INDEX ROWID BATCHED| RESERVATION                    |     6 |   240 |     7   (0)| 00:00:01 |                                                                                  
+|*  2 |   INDEX RANGE SCAN                  | IDX_RESERVATION_FACILITY_DATES |     6 |       |     2   (0)| 00:00:01 |                                                                                  
+|   3 |    TABLE ACCESS BY INDEX ROWID      | FACILITY                       |     1 |    30 |     2   (0)| 00:00:01 |                                                                                  
+|*  4 |     INDEX UNIQUE SCAN               | UQ_FACILITY_NAME               |     1 |       |     1   (0)| 00:00:01 |                                                                                  
+----------------------------------------------------------------------------------------------------------------------                                                                                  
+                                                                                                                                                                                                        
+Predicate Information (identified by operation id):                                                                                                                                                     
+---------------------------------------------------                                                                                                                                                     
+                                                                                                                                                                                                        
+   2 - access("R"."FACILITY_ID"= (SELECT "FACILITY_ID" FROM "FACILITY" "FACILITY" WHERE                                                                                                                 
+              "FACILITY_NAME"='Washington Picnic Grove 01') AND "R"."END_DATE">=TO_DATE(' 2019-06-01 00:00:00',                                                                                         
+              'syyyy-mm-dd hh24:mi:ss') AND "R"."START_DATE"<=TO_DATE(' 2019-06-30 00:00:00', 'syyyy-mm-dd hh24:mi:ss'))                                                                                
+       filter("R"."END_DATE">=TO_DATE(' 2019-06-01 00:00:00', 'syyyy-mm-dd hh24:mi:ss') AND                                                                                                             
+              TRUNC(INTERNAL_FUNCTION("START_DATE"))<=TO_DATE(' 2019-06-30 00:00:00', 'syyyy-mm-dd hh24:mi:ss') AND                                                                                     
+              TRUNC(INTERNAL_FUNCTION("START_DATE"))>=TO_DATE(' 2012-01-01 00:00:00', 'syyyy-mm-dd hh24:mi:ss'))                                                                                        
+   4 - access("FACILITY_NAME"='Washington Picnic Grove 01')                                                                                                                                             
+
+22 rows selected.
+
+SQL> 
+SQL> -- Side by side: cost of each plan
+SQL> SELECT statement_id, MAX(cost) AS plan_cost,
+  2  	    LISTAGG(DISTINCT operation || ' ' || options, ', ') WITHIN GROUP (ORDER BY operation) AS operations
+  3    FROM plan_table
+  4   WHERE statement_id IN ('BEFORE','AFTER')
+  5   GROUP BY statement_id ORDER BY statement_id DESC;
+
+STATEMENT_ID                    PLAN_COST                                                                                                                                                               
+------------------------------ ----------                                                                                                                                                               
+OPERATIONS                                                                                                                                                                                              
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+BEFORE                                208                                                                                                                                                               
+INDEX UNIQUE SCAN, SELECT STATEMENT , TABLE ACCESS BY INDEX ROWID, TABLE ACCESS FULL                                                                                                                    
+                                                                                                                                                                                                        
+AFTER                                   9                                                                                                                                                               
+INDEX RANGE SCAN, INDEX UNIQUE SCAN, SELECT STATEMENT , TABLE ACCESS BY INDEX ROWID, TABLE ACCESS BY INDEX ROWID BATCHED                                                                                
+                                                                                                                                                                                                        
+
+SQL> 
+SQL> -- Actual run with the index (rows returned)
+SQL> SELECT r.reservation_id, r.start_date, r.end_date, r.status_code
+  2    FROM reservation r
+  3   WHERE r.facility_id = (SELECT facility_id FROM facility WHERE facility_name = 'Washington Picnic Grove 01')
+  4  	AND r.start_date <= DATE '2019-06-30'
+  5  	AND r.end_date	 >= DATE '2019-06-01';
+
+RESERVATION_ID START_DATE         END_DATE           STATUS_CODE                                                                                                                                        
+-------------- ------------------ ------------------ --------------------                                                                                                                               
+          9647 01-JUN-19          01-JUN-19          APPROVED                                                                                                                                           
+          8910 23-JUN-19          23-JUN-19          APPROVED                                                                                                                                           
+
+SQL> 
+SQL> -- The function-based index at work: case-insensitive facility search
+SQL> EXPLAIN PLAN SET STATEMENT_ID = 'FBI' FOR
+  2  SELECT facility_id, facility_name FROM facility WHERE UPPER(facility_name) LIKE 'WASHINGTON PICNIC%';
+
+Explained.
+
+SQL> SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY(NULL, 'FBI', 'BASIC'));
+
+PLAN_TABLE_OUTPUT                                                                                                                                                                                       
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Plan hash value: 2886534861                                                                                                                                                                             
+                                                                                                                                                                                                        
+-----------------------------------------------------------------------                                                                                                                                 
+| Id  | Operation                           | Name                    |                                                                                                                                 
+-----------------------------------------------------------------------                                                                                                                                 
+|   0 | SELECT STATEMENT                    |                         |                                                                                                                                 
+|   1 |  TABLE ACCESS BY INDEX ROWID BATCHED| FACILITY                |                                                                                                                                 
+|   2 |   INDEX RANGE SCAN                  | IDX_FACILITY_UPPER_NAME |                                                                                                                                 
+-----------------------------------------------------------------------                                                                                                                                 
+
+9 rows selected.
+
+SQL> 
+SQL> DELETE FROM plan_table WHERE statement_id IN ('BEFORE','AFTER','FBI');
+
+12 rows deleted.
+
+SQL> COMMIT;
+
+Commit complete.
+
+SQL> SPOOL OFF

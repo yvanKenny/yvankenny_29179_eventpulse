@@ -1,0 +1,157 @@
+SQL> EXEC DBMS_UTILITY.COMPILE_SCHEMA(schema => USER, compile_all => FALSE);
+
+PL/SQL procedure successfully completed.
+
+SQL> COLUMN object_name FORMAT A30
+SQL> SELECT object_type, object_name, status FROM user_objects
+  2   WHERE object_type IN ('TRIGGER','PACKAGE','PACKAGE BODY','FUNCTION','PROCEDURE')
+  3   ORDER BY object_type, object_name;
+
+OBJECT_TYPE             OBJECT_NAME                    STATUS                   
+----------------------- ------------------------------ -------                  
+FUNCTION                FN_BOOKED_DAYS                 VALID                    
+FUNCTION                FN_FACILITY_IS_FREE            VALID                    
+FUNCTION                FN_GET_FACILITY_ID             VALID                    
+FUNCTION                FN_IS_WEEKDAY_OR_HOLIDAY       VALID                    
+FUNCTION                FN_REQUESTOR_APPROVAL_RATE     VALID                    
+FUNCTION                FN_RESTRICTION_REASON          VALID                    
+PACKAGE                 PKG_EP_AUDIT                   VALID                    
+PACKAGE                 PKG_EP_BOOKING                 VALID                    
+PACKAGE                 PKG_EP_CLOCK                   VALID                    
+PACKAGE                 PKG_EP_CONST                   VALID                    
+PACKAGE                 PKG_EP_HOLIDAY                 VALID                    
+
+OBJECT_TYPE             OBJECT_NAME                    STATUS                   
+----------------------- ------------------------------ -------                  
+PACKAGE BODY            PKG_EP_AUDIT                   VALID                    
+PACKAGE BODY            PKG_EP_BOOKING                 VALID                    
+PACKAGE BODY            PKG_EP_CLOCK                   VALID                    
+PACKAGE BODY            PKG_EP_HOLIDAY                 VALID                    
+PROCEDURE               PRC_CHANGE_STATUS              VALID                    
+PROCEDURE               PRC_CHECK_DML_WINDOW           VALID                    
+PROCEDURE               PRC_NEXT_FREE_START            VALID                    
+PROCEDURE               PRC_REGISTER_EVENT             VALID                    
+PROCEDURE               PRC_REQUEST_RESERVATION        VALID                    
+PROCEDURE               PRC_SEARCH_FACILITIES          VALID                    
+PROCEDURE               PRC_TEST_RECORD                VALID                    
+
+OBJECT_TYPE             OBJECT_NAME                    STATUS                   
+----------------------- ------------------------------ -------                  
+TRIGGER                 TRG_AUDIT_LOG_APPEND_ONLY      VALID                    
+TRIGGER                 TRG_EVENT_CATEGORY_DML_RULE    VALID                    
+TRIGGER                 TRG_EVENT_DML_RULE             VALID                    
+TRIGGER                 TRG_EVENT_TYPE_DML_RULE        VALID                    
+TRIGGER                 TRG_FACILITY_DML_RULE          VALID                    
+TRIGGER                 TRG_ORGANIZATION_DML_RULE      VALID                    
+TRIGGER                 TRG_PARK_DML_RULE              VALID                    
+TRIGGER                 TRG_PERMIT_STATUS_DML_RULE     VALID                    
+TRIGGER                 TRG_PST_DML_RULE               VALID                    
+TRIGGER                 TRG_REQUESTOR_DML_RULE         VALID                    
+TRIGGER                 TRG_RESERVATION_COMPOUND       VALID                    
+
+33 rows selected.
+
+SQL> -- must be empty
+SQL> SELECT name, type, line, text FROM user_errors ORDER BY name, sequence;
+
+no rows selected
+
+SQL> COLUMN trigger_name FORMAT A30
+SQL> SELECT trigger_name, trigger_type, triggering_event, table_name, status FROM user_triggers ORDER BY table_name;
+
+TRIGGER_NAME                   TRIGGER_TYPE                                     
+------------------------------ ----------------                                 
+TRIGGERING_EVENT                                                                
+--------------------------------------------------------------------------------
+TABLE_NAME                     STATUS                                           
+------------------------------ --------                                         
+TRG_AUDIT_LOG_APPEND_ONLY      BEFORE EACH ROW                                  
+UPDATE OR DELETE                                                                
+AUDIT_LOG                      ENABLED                                          
+                                                                                
+TRG_EVENT_DML_RULE             BEFORE STATEMENT                                 
+INSERT OR UPDATE OR DELETE                                                      
+EVENT                          ENABLED                                          
+
+TRIGGER_NAME                   TRIGGER_TYPE                                     
+------------------------------ ----------------                                 
+TRIGGERING_EVENT                                                                
+--------------------------------------------------------------------------------
+TABLE_NAME                     STATUS                                           
+------------------------------ --------                                         
+                                                                                
+TRG_EVENT_CATEGORY_DML_RULE    BEFORE STATEMENT                                 
+INSERT OR UPDATE OR DELETE                                                      
+EVENT_CATEGORY                 ENABLED                                          
+                                                                                
+TRG_EVENT_TYPE_DML_RULE        BEFORE STATEMENT                                 
+INSERT OR UPDATE OR DELETE                                                      
+
+TRIGGER_NAME                   TRIGGER_TYPE                                     
+------------------------------ ----------------                                 
+TRIGGERING_EVENT                                                                
+--------------------------------------------------------------------------------
+TABLE_NAME                     STATUS                                           
+------------------------------ --------                                         
+EVENT_TYPE                     ENABLED                                          
+                                                                                
+TRG_FACILITY_DML_RULE          BEFORE STATEMENT                                 
+INSERT OR UPDATE OR DELETE                                                      
+FACILITY                       ENABLED                                          
+                                                                                
+TRG_ORGANIZATION_DML_RULE      BEFORE STATEMENT                                 
+
+TRIGGER_NAME                   TRIGGER_TYPE                                     
+------------------------------ ----------------                                 
+TRIGGERING_EVENT                                                                
+--------------------------------------------------------------------------------
+TABLE_NAME                     STATUS                                           
+------------------------------ --------                                         
+INSERT OR UPDATE OR DELETE                                                      
+ORGANIZATION                   ENABLED                                          
+                                                                                
+TRG_PARK_DML_RULE              BEFORE STATEMENT                                 
+INSERT OR UPDATE OR DELETE                                                      
+PARK                           ENABLED                                          
+                                                                                
+
+TRIGGER_NAME                   TRIGGER_TYPE                                     
+------------------------------ ----------------                                 
+TRIGGERING_EVENT                                                                
+--------------------------------------------------------------------------------
+TABLE_NAME                     STATUS                                           
+------------------------------ --------                                         
+TRG_PERMIT_STATUS_DML_RULE     BEFORE STATEMENT                                 
+INSERT OR UPDATE OR DELETE                                                      
+PERMIT_STATUS                  ENABLED                                          
+                                                                                
+TRG_PST_DML_RULE               BEFORE STATEMENT                                 
+INSERT OR UPDATE OR DELETE                                                      
+PERMIT_STATUS_TRANSITION       ENABLED                                          
+
+TRIGGER_NAME                   TRIGGER_TYPE                                     
+------------------------------ ----------------                                 
+TRIGGERING_EVENT                                                                
+--------------------------------------------------------------------------------
+TABLE_NAME                     STATUS                                           
+------------------------------ --------                                         
+                                                                                
+TRG_REQUESTOR_DML_RULE         BEFORE STATEMENT                                 
+INSERT OR UPDATE OR DELETE                                                      
+REQUESTOR                      ENABLED                                          
+                                                                                
+TRG_RESERVATION_COMPOUND       COMPOUND                                         
+INSERT OR UPDATE OR DELETE                                                      
+
+TRIGGER_NAME                   TRIGGER_TYPE                                     
+------------------------------ ----------------                                 
+TRIGGERING_EVENT                                                                
+--------------------------------------------------------------------------------
+TABLE_NAME                     STATUS                                           
+------------------------------ --------                                         
+RESERVATION                    ENABLED                                          
+                                                                                
+
+11 rows selected.
+
+SQL> SPOOL OFF
