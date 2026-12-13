@@ -15,7 +15,10 @@
   th { background: #e8eef3; }
   code { font-family: Consolas, monospace; font-size: 9pt; background: #f1f4f6; padding: 0 2px; }
   pre { font-family: Consolas, monospace; font-size: 8.6pt; background: #f4f6f8; border: 1px solid #d5dce2; padding: 6px 8px; white-space: pre-wrap; page-break-inside: avoid; }
-  .shot { border: 2px dashed #8a97a3; color: #5b6873; padding: 14px; margin: 6px 0 12px; text-align: center; font-size: 9.3pt; page-break-inside: avoid; }
+  figure { margin: 8px 0 14px; page-break-inside: avoid; }
+  .crop { overflow: hidden; border: 1px solid #b9c3cc; background: #0c0c0c; }
+  .crop img { width: 100%; display: block; }
+  figcaption { font-size: 9pt; color: #4a5763; margin-top: 3px; }
   .todo { border-left: 4px solid #c77700; background: #fff6e6; padding: 6px 10px; margin: 6px 0 12px; }
   ul { margin: 4px 0 8px 18px; padding: 0; }
   .ok { color: #1b6e2f; font-weight: 600; }
@@ -83,7 +86,12 @@
 <tr><td>elapsed / CPU seconds</td><td>1.53 / 1.50</td><td>1.99 / 1.92</td></tr>
 <tr><td>INSERT INTO AUDIT_LOG executions</td><td>408</td><td>408</td></tr>
 </table>
-<div class="todo"><b>To complete after running <code>@trace/trace_transactions.sql</code>:</b> copy the numbers from the TKPROF totals into this table, then write 3–4 sentences: which one had more executions and why, whether parse counts stayed low (cursor caching and bind variables), and what you would change. The expected direction: B executes several statements per row, A executes the UPDATE in batches. So the nightly job should use the bulk version, and the row-by-row procedure stays for single decisions by an officer.</div>
+<ul>
+<li><b>Executions:</b> FORALL sends all 408 updates in one execution, while B executes the UPDATE 408 times. For every row, B also looks up the new and the old status, locks the reservation and checks the transition. That is why its recursive executions are almost double (4,901 against 2,589).</li>
+<li><b>Parses:</b> the UPDATE is parsed once in both versions, because PL/SQL keeps the cursor open and uses bind variables. The higher parse total of B comes mainly from its two separate status look-ups, which are parsed 816 times.</li>
+<li><b>Time:</b> B needs 1.99 s and A 1.53 s, about 30 % more. The gap is limited because both pay the same audit cost: the compound trigger writes one audit row for each of the 408 FORALL elements too.</li>
+<li><b>Decision:</b> the expiry job uses the bulk version. The row-by-row procedure stays for a single decision by an officer, where its checks are needed. This is one run on 408 rows, so the counts are more reliable than the seconds.</li>
+</ul>
 
 <h3>Q5. Access control: who can do what, and how is it enforced?</h3>
 <table>
@@ -133,35 +141,39 @@
 <p>I rejected <code>ALTER SYSTEM SET FIXED_DATE</code> because it changes the date for the whole database and every user.</p>
 
 <h3>Q8. Feedback</h3>
-<div class="todo"><b>Write this part yourself</b> (the brief asks for your own feedback). Answer three points honestly: what worked well (e.g. having one procedure for the rule so every table behaves the same), what was difficult (e.g. the mutating-table error, autonomous transactions, testing a date rule), and what you would improve with more time (e.g. Oracle Unified Auditing, loading movable holidays automatically, a proxy user per clerk in the app).</div>
+<div class="todo">Personal feedback: to be written by the student before submission.</div>
 
 <h2>3. Tests and evidence</h2>
 <p>Run <code>@tests/phase6/run_tests.sql</code> (rule, audit and injection tests are recorded in TEST_LOG), then <code>@tests/phase6/03_privilege_tests.sql</code>. Each screenshot must show the PDB name, which the scripts print at the start.</p>
 <table>
 <tr><th>Required test</th><th>Test ids</th><th>Expected</th><th>Result</th></tr>
-<tr><td>INSERT, UPDATE and DELETE on a weekday are denied</td><td>W01–W07</td><td>ORA-20100</td><td></td></tr>
-<tr><td>INSERT on a weekend is allowed</td><td>W09–W12</td><td>done</td><td></td></tr>
-<tr><td>INSERT on a holiday is denied</td><td>W13 (Sat holiday), W14 (Fri holiday)</td><td>ORA-20100</td><td></td></tr>
-<tr><td>Every attempt is in the audit log with the user's name</td><td>A04–A06, audit listing</td><td>16 rows, 11 DENIED</td><td></td></tr>
-<tr><td>Error message is clear</td><td>W08, printed message</td><td>what / why / when allowed</td><td></td></tr>
-<tr><td>TKPROF output for both transactions</td><td>trace/</td><td>2 files</td><td></td></tr>
-<tr><td>SQL injection attempt fails</td><td>I01–I07</td><td>0 rows / ORA-20008</td><td></td></tr>
-<tr><td>User without privileges is blocked</td><td>03_privilege_tests</td><td>ORA-00942 / PLS-00201 / ORA-01031</td><td></td></tr>
-<tr><td>Double booking caught by the compound trigger</td><td>C01, C02, A01–A03</td><td>ORA-20003</td><td></td></tr>
-<tr><td>Audit log cannot be edited</td><td>A07, A08</td><td>ORA-20102</td><td></td></tr>
+<tr><td>INSERT, UPDATE and DELETE on a weekday are denied</td><td>W01–W07</td><td>ORA-20100</td><td class="ok">Passed (screenshot 1)</td></tr>
+<tr><td>INSERT on a weekend is allowed</td><td>W09–W12</td><td>done</td><td class="ok">Passed (screenshot 2)</td></tr>
+<tr><td>INSERT on a holiday is denied</td><td>W13 (Sat holiday), W14 (Fri holiday)</td><td>ORA-20100</td><td class="ok">Passed (screenshot 2)</td></tr>
+<tr><td>Every attempt is in the audit log with the user's name</td><td>A04–A06, audit listing</td><td>17 rows, 11 DENIED</td><td class="ok">Passed (screenshots 3, 4)</td></tr>
+<tr><td>Error message is clear</td><td>W08, printed message</td><td>what / why / when allowed</td><td class="ok">Passed (screenshot 1)</td></tr>
+<tr><td>TKPROF output for both transactions</td><td>trace/</td><td>2 files</td><td class="ok">2 files (screenshots 5, 6)</td></tr>
+<tr><td>SQL injection attempt fails</td><td>I01–I07</td><td>0 rows / ORA-20008</td><td class="ok">Passed (screenshot 7)</td></tr>
+<tr><td>User without privileges is blocked</td><td>03_privilege_tests</td><td>ORA-00942 / PLS-00201 / ORA-41900</td><td class="ok">All refused (screenshots 8a-8c)</td></tr>
+<tr><td>Double booking caught by the compound trigger</td><td>C01, C02, A01–A03</td><td>ORA-20003</td><td class="ok">Passed (screenshot 4)</td></tr>
+<tr><td>Audit log cannot be edited</td><td>A07, A08</td><td>ORA-20102</td><td class="ok">Passed (screenshot 4)</td></tr>
 </table>
 <p>Example of the message a user sees:</p>
 <pre>ORA-20100: INSERT on ORGANIZATION refused: Monday 2026-12-14 is a weekday. Changes are allowed only on Saturdays and Sundays that are not public holidays.</pre>
 
-<div class="shot">Screenshot 1: <code>output/phase6_tests_01_rule.txt</code>, weekday tests W01–W08 with the message</div>
-<div class="shot">Screenshot 2: weekend tests W09–W12 and holiday tests W13–W14</div>
-<div class="shot">Screenshot 3: audit log listing (user, time, checked day, table, operation, ALLOWED/DENIED)</div>
-<div class="shot">Screenshot 4: compound trigger tests C01, C02 and A01–A03</div>
-<div class="shot">Screenshot 5: TKPROF totals, transaction A (bulk)</div>
-<div class="shot">Screenshot 6: TKPROF totals, transaction B (row by row)</div>
-<div class="shot">Screenshot 7: SQL injection tests I01–I07</div>
-<div class="shot">Screenshot 8: privilege tests: viewer, clerk and manager blocked</div>
-<div class="shot">Screenshot 9: <code>output/phase6_objects.txt</code>, all objects VALID, triggers ENABLED</div>
+<h3>Screenshots</h3>
+<p>Taken on 13 December 2026 in SQL*Plus on the project PDB. The full output is in <code>output/</code>.</p>
+<figure><div class="crop" style="aspect-ratio:1747/747"><img src="../screenshots/phase6_weekday_tests.png" alt="Weekday tests W01–W08: every INSERT, UPDATE and DELETE on Monday is refused"></div><figcaption><b>Screenshot 1.</b> Weekday tests W01–W08: every INSERT, UPDATE and DELETE on Monday is refused</figcaption></figure>
+<figure><div class="crop" style="aspect-ratio:1747/694"><img src="../screenshots/phase6_weekend_holiday_tests.png" alt="Weekend tests W09–W12 are allowed; holiday tests W13–W14 are refused"></div><figcaption><b>Screenshot 2.</b> Weekend tests W09–W12 are allowed; holiday tests W13–W14 are refused</figcaption></figure>
+<figure><div class="crop" style="aspect-ratio:1747/1067"><img src="../screenshots/phase6_audit_listing.png" alt="Audit log: rows 22–38 are the 17 test attempts (11 DENIED); row 39 is a real attempt by the clerk"></div><figcaption><b>Screenshot 3.</b> Audit log: rows 22–38 are the 17 test attempts (11 DENIED); row 39 is a real attempt by the clerk</figcaption></figure>
+<figure><div class="crop" style="aspect-ratio:1747/843"><img src="../screenshots/phase6_compound_and_audit_tests.png" alt="Compound trigger tests C01–C02 and audit tests A01–A08"></div><figcaption><b>Screenshot 4.</b> Compound trigger tests C01–C02 and audit tests A01–A08</figcaption></figure>
+<figure><div class="crop" style="aspect-ratio:1747/939"><img src="../screenshots/phase6_tkprof_A_bulk.png" alt="TKPROF, transaction A (bulk): UPDATE executed once. Blank and dashed lines of the file are left out"></div><figcaption><b>Screenshot 5.</b> TKPROF, transaction A (bulk): UPDATE executed once. Blank and dashed lines of the file are left out</figcaption></figure>
+<figure><div class="crop" style="aspect-ratio:1747/939"><img src="../screenshots/phase6_tkprof_B_rowbyrow.png" alt="TKPROF, transaction B (row by row): UPDATE executed 408 times. Blank and dashed lines of the file are left out"></div><figcaption><b>Screenshot 6.</b> TKPROF, transaction B (row by row): UPDATE executed 408 times. Blank and dashed lines of the file are left out</figcaption></figure>
+<figure><div class="crop" style="aspect-ratio:1747/726"><img src="../screenshots/phase6_injection_tests.png" alt="SQL injection tests I01–I07: the unsafe copy is fooled, the safe procedure is not"></div><figcaption><b>Screenshot 7.</b> SQL injection tests I01–I07: the unsafe copy is fooled, the safe procedure is not</figcaption></figure>
+<figure><div class="crop" style="aspect-ratio:1747/1067"><img src="../screenshots/phase6_privileges_viewer.png" alt="Viewer: may read the public calendar, cannot see the table or run the procedure"></div><figcaption><b>Screenshot 8a.</b> Viewer: may read the public calendar, cannot see the table or run the procedure</figcaption></figure>
+<figure><div class="crop" style="aspect-ratio:1747/1067"><img src="../screenshots/phase6_privileges_clerk.png" alt="Clerk: cannot update the table, use the test clock or read the audit log"></div><figcaption><b>Screenshot 8b.</b> Clerk: cannot update the table, use the test clock or read the audit log</figcaption></figure>
+<figure><div class="crop" style="aspect-ratio:1747/918"><img src="../screenshots/phase6_privileges_manager.png" alt="Manager: may read the audit log, cannot delete or change it"></div><figcaption><b>Screenshot 8c.</b> Manager: may read the audit log, cannot delete or change it</figcaption></figure>
+<figure><div class="crop" style="aspect-ratio:1747/1067"><img src="../screenshots/phase6_objects_valid.png" alt="Phase VI objects, all VALID"></div><figcaption><b>Screenshot 9.</b> Phase VI objects, all VALID. <code>phase6_triggers.png</code> shows the 11 triggers ENABLED</figcaption></figure>
 
 </body>
 </html>
