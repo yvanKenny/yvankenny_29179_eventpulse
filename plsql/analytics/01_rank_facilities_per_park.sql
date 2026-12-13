@@ -21,7 +21,7 @@
 -- =====================================================================
 SET ECHO ON LINESIZE 200 PAGESIZE 100
 @database/_check_pdb.sql
-SPOOL screenshots/phase5_analytics_01_rank_facilities_per_park.txt
+SPOOL output/phase5_analytics_01_rank_facilities_per_park.txt
 COLUMN facility_name FORMAT A40
 WITH usage_2019 AS (
   SELECT f.park_id, f.facility_name, COUNT(*) AS reservations

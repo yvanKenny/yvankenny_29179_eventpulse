@@ -3,11 +3,11 @@
 -- Group   : Tuesday (tue)           | Project    : EventPulse
 -- Phase VI - audit log queries
 -- Run as  : yvan_admin or a user with EP_MANAGER_ROLE (prefix yvan_admin.)
--- Output  : SPOOL screenshots/phase6_audit_queries.txt
+-- Output  : SPOOL output/phase6_audit_queries.txt
 -- =====================================================================
 SET ECHO ON LINESIZE 220 PAGESIZE 100
 @database/_check_pdb.sql
-SPOOL screenshots/phase6_audit_queries.txt
+SPOOL output/phase6_audit_queries.txt
 COLUMN db_user FORMAT A14
 COLUMN table_name FORMAT A26
 COLUMN reason FORMAT A70 WORD_WRAPPED

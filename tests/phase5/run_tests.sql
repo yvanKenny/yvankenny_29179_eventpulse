@@ -2,7 +2,7 @@
 -- Student : Yvan Kenny RUHUMURIZA   | Student ID : 29179
 -- Group   : Tuesday (tue)           | Project    : EventPulse
 -- Phase V - run every test, then print the report
--- From the repository folder (so screenshots/ is found):
+-- From the repository folder (so output/ is found):
 --   SQL> @tests/phase5/run_tests.sql
 -- =====================================================================
 @tests/phase5/00_test_log.sql

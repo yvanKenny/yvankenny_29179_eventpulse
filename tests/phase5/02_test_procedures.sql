@@ -3,7 +3,7 @@
 -- Group   : Tuesday (tue)           | Project    : EventPulse
 -- Phase V - Tests 02 : the four procedures (normal, edge, invalid,
 --                      and "a failed call leaves no trace")
--- Output  : SPOOL screenshots/phase5_tests_02_procedures.txt
+-- Output  : SPOOL output/phase5_tests_02_procedures.txt
 -- =====================================================================
 -- Uses the real requestor REQ-00419, the real permit type
 -- "Permit - Promotions" and facilities of park 21. Test bookings are
@@ -12,7 +12,7 @@
 
 SET ECHO OFF SERVEROUTPUT ON SIZE UNLIMITED LINESIZE 220
 @database/_check_pdb.sql
-SPOOL screenshots/phase5_tests_02_procedures.txt
+SPOOL output/phase5_tests_02_procedures.txt
 
 DECLARE
   TYPE t_names IS TABLE OF facility.facility_name%TYPE;

@@ -20,7 +20,7 @@ SET SERVEROUTPUT ON
 @plsql/triggers/10_prc_search_facilities.sql
 @plsql/triggers/11_security_roles_users.sql
 
-SPOOL screenshots/phase6_objects.txt
+SPOOL output/phase6_objects.txt
 EXEC DBMS_UTILITY.COMPILE_SCHEMA(schema => USER, compile_all => FALSE);
 COLUMN object_name FORMAT A30
 SELECT object_type, object_name, status FROM user_objects

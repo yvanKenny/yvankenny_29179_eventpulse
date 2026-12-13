@@ -3,7 +3,7 @@
 -- Group   : Tuesday (tue)           | Project    : EventPulse
 -- Phase IV - Script 09 : demonstrate the delete rules on real rows
 -- Run as  : yvan_admin in tue_29179_yvan_eventpulse_db (after 07)
--- Output  : SPOOL screenshots/phase4_09_cascade_tests.txt
+-- Output  : SPOOL output/phase4_09_cascade_tests.txt
 -- =====================================================================
 -- ON DELETE CASCADE : fk_reservation_event      (event #26932 -> its 3 reservations)
 -- ON DELETE SET NULL: fk_facility_park          (park 21 -> its 44 facilities)
@@ -14,7 +14,7 @@
 
 SET ECHO ON FEEDBACK ON LINESIZE 200
 @database/_check_pdb.sql
-SPOOL screenshots/phase4_09_cascade_tests.txt
+SPOOL output/phase4_09_cascade_tests.txt
 WHENEVER SQLERROR CONTINUE
 SAVEPOINT before_delete_rules;
 

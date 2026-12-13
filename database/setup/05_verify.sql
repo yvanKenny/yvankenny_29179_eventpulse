@@ -3,14 +3,14 @@
 -- Group   : Tuesday (tue)           | Project    : EventPulse
 -- Phase III - Script 05 : EM Express port and verification queries
 -- Run as  : SYS AS SYSDBA (the archive-mode query needs V$DATABASE)
--- Output  : spooled to screenshots/phase3_verify.txt
+-- Output  : spooled to output/phase3_verify.txt
 -- =====================================================================
 
 SET LINESIZE 200 PAGESIZE 100 FEEDBACK ON
 COLUMN pdb_name FORMAT A30
 COLUMN tablespace_name FORMAT A18
 COLUMN username FORMAT A12
-SPOOL screenshots/phase3_verify.txt
+SPOOL output/phase3_verify.txt
 
 ALTER SESSION SET CONTAINER = tue_29179_yvan_eventpulse_db;
 

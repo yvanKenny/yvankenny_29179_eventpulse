@@ -2,12 +2,12 @@
 -- Student : Yvan Kenny RUHUMURIZA   | Student ID : 29179
 -- Group   : Tuesday (tue)           | Project    : EventPulse
 -- Phase V - Script 99 : prove every PL/SQL object compiled
--- Output  : SPOOL screenshots/phase5_compile_check.txt
+-- Output  : SPOOL output/phase5_compile_check.txt
 -- =====================================================================
 
 SET ECHO ON LINESIZE 200 PAGESIZE 100
 @database/_check_pdb.sql
-SPOOL screenshots/phase5_compile_check.txt
+SPOOL output/phase5_compile_check.txt
 
 -- recompile everything that may have been invalidated by a later script
 EXEC DBMS_UTILITY.COMPILE_SCHEMA(schema => USER, compile_all => FALSE);

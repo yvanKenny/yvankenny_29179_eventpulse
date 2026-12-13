@@ -2,7 +2,7 @@
 -- Student : Yvan Kenny RUHUMURIZA   | Student ID : 29179
 -- Group   : Tuesday (tue)           | Project    : EventPulse
 -- Phase V - Tests 04 : COMMIT, ROLLBACK and SAVEPOINT, step by step
--- Output  : SPOOL screenshots/phase5_tests_04_transactions.txt
+-- Output  : SPOOL output/phase5_tests_04_transactions.txt
 -- =====================================================================
 -- T1  SAVEPOINT / ROLLBACK TO: undo only the second of two steps
 -- T2  a failure part-way through book_event leaves the data unchanged
@@ -13,7 +13,7 @@
 
 SET ECHO ON SERVEROUTPUT ON SIZE UNLIMITED LINESIZE 220
 @database/_check_pdb.sql
-SPOOL screenshots/phase5_tests_04_transactions.txt
+SPOOL output/phase5_tests_04_transactions.txt
 
 PROMPT ===== Starting point
 SELECT (SELECT COUNT(*) FROM event) AS events, (SELECT COUNT(*) FROM reservation) AS reservations,

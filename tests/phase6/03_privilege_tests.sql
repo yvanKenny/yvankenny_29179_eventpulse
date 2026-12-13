@@ -2,7 +2,7 @@
 -- Student : Yvan Kenny RUHUMURIZA   | Student ID : 29179
 -- Group   : Tuesday (tue)           | Project    : EventPulse
 -- Phase VI - Tests 03 : users without the required privileges are blocked
--- Output  : SPOOL screenshots/phase6_tests_03_privileges.txt
+-- Output  : SPOOL output/phase6_tests_03_privileges.txt
 -- Run in SQL*Plus from the repository folder (it CONNECTs as each user).
 -- Passwords are asked for and never stored.
 -- Each statement marked "EXPECT ORA-..." must fail with that error.
@@ -14,7 +14,7 @@ ACCEPT viewer_pw  CHAR PROMPT 'EP_VIEWER01 password  : ' HIDE
 ACCEPT clerk_pw   CHAR PROMPT 'EP_CLERK01 password   : ' HIDE
 ACCEPT manager_pw CHAR PROMPT 'EP_MANAGER01 password : ' HIDE
 ACCEPT owner_pw   CHAR PROMPT 'YVAN_ADMIN password   : ' HIDE
-SPOOL screenshots/phase6_tests_03_privileges.txt
+SPOOL output/phase6_tests_03_privileges.txt
 WHENEVER SQLERROR CONTINUE
 
 PROMPT ======================= VIEWER: may only read the public views

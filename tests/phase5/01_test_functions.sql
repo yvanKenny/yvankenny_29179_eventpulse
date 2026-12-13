@@ -2,7 +2,7 @@
 -- Student : Yvan Kenny RUHUMURIZA   | Student ID : 29179
 -- Group   : Tuesday (tue)           | Project    : EventPulse
 -- Phase V - Tests 01 : the four functions (normal, edge, invalid)
--- Output  : SPOOL screenshots/phase5_tests_01_functions.txt
+-- Output  : SPOOL output/phase5_tests_01_functions.txt
 -- =====================================================================
 -- Test bookings are placed 400+ days in the future, where the real data
 -- (2012-2020) has nothing, so the expected answers are known exactly.
@@ -13,7 +13,7 @@
 
 SET ECHO OFF SERVEROUTPUT ON SIZE UNLIMITED LINESIZE 220
 @database/_check_pdb.sql
-SPOOL screenshots/phase5_tests_01_functions.txt
+SPOOL output/phase5_tests_01_functions.txt
 
 DECLARE
   -- empty future period

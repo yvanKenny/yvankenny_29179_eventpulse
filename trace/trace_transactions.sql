@@ -23,7 +23,7 @@ SET ECHO ON SERVEROUTPUT ON TIMING ON VERIFY OFF
 @database/_check_pdb.sql
 DEFINE db = //localhost:1521/tue_29179_yvan_eventpulse_db
 ACCEPT owner_pw CHAR PROMPT 'YVAN_ADMIN password : ' HIDE
-SPOOL screenshots/phase6_trace_run.txt
+SPOOL output/phase6_trace_run.txt
 
 
 SELECT COUNT(*) AS rows_to_cancel FROM reservation

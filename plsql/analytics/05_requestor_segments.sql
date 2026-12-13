@@ -22,7 +22,7 @@
 -- =====================================================================
 SET ECHO ON LINESIZE 200 PAGESIZE 100
 @database/_check_pdb.sql
-SPOOL screenshots/phase5_analytics_05_requestor_segments.txt
+SPOOL output/phase5_analytics_05_requestor_segments.txt
 WITH per_requestor AS (
   SELECT q.requestor_code, COUNT(*) AS reservations, COUNT(DISTINCT e.event_id) AS events
     FROM reservation r

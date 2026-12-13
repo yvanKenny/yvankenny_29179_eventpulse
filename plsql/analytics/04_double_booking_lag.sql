@@ -24,7 +24,7 @@
 -- =====================================================================
 SET ECHO ON LINESIZE 200 PAGESIZE 100
 @database/_check_pdb.sql
-SPOOL screenshots/phase5_analytics_04_double_booking_lag.txt
+SPOOL output/phase5_analytics_04_double_booking_lag.txt
 COLUMN facility_name FORMAT A40
 WITH approved AS (
   SELECT r.facility_id, r.start_date, r.end_date,

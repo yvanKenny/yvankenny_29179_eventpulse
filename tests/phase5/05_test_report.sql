@@ -2,12 +2,12 @@
 -- Student : Yvan Kenny RUHUMURIZA   | Student ID : 29179
 -- Group   : Tuesday (tue)           | Project    : EventPulse
 -- Phase V - Tests 05 : the recorded results, expected vs actual
--- Output  : SPOOL screenshots/phase5_test_report.txt
+-- Output  : SPOOL output/phase5_test_report.txt
 -- =====================================================================
 
 SET ECHO OFF LINESIZE 230 PAGESIZE 200
 @database/_check_pdb.sql
-SPOOL screenshots/phase5_test_report.txt
+SPOOL output/phase5_test_report.txt
 
 COLUMN test_id    FORMAT A5
 COLUMN subprogram FORMAT A38

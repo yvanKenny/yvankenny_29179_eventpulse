@@ -22,7 +22,7 @@
 -- =====================================================================
 SET ECHO ON LINESIZE 200 PAGESIZE 100
 @database/_check_pdb.sql
-SPOOL screenshots/phase5_analytics_02_year_over_year_by_category.txt
+SPOOL output/phase5_analytics_02_year_over_year_by_category.txt
 COLUMN category_name FORMAT A28
 WITH yearly AS (
   SELECT c.category_name, EXTRACT(YEAR FROM r.start_date) AS year, COUNT(*) AS reservations

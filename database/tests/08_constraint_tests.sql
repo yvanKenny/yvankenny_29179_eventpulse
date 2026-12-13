@@ -3,7 +3,7 @@
 -- Group   : Tuesday (tue)           | Project    : EventPulse
 -- Phase IV - Script 08 : prove every constraint type rejects bad data
 -- Run as  : yvan_admin in tue_29179_yvan_eventpulse_db (after 07)
--- Output  : SPOOL screenshots/phase4_08_constraint_tests.txt
+-- Output  : SPOOL output/phase4_08_constraint_tests.txt
 -- =====================================================================
 -- Each test PROMPTs the expected Oracle error, then runs a statement that
 -- must FAIL. Nothing is committed: a ROLLBACK closes the script.
@@ -12,7 +12,7 @@
 
 SET ECHO ON FEEDBACK ON LINESIZE 200
 @database/_check_pdb.sql
-SPOOL screenshots/phase4_08_constraint_tests.txt
+SPOOL output/phase4_08_constraint_tests.txt
 WHENEVER SQLERROR CONTINUE
 
 PROMPT === T1 PRIMARY KEY: park 21 already exists -> ORA-00001 (PK_PARK)

@@ -3,12 +3,12 @@
 -- Group   : Tuesday (tue)           | Project    : EventPulse
 -- Phase V - Tests 03 : PKG_EP_BOOKING (public calls, bulk job, and the
 --                      proof that private subprograms are hidden)
--- Output  : SPOOL screenshots/phase5_tests_03_package.txt
+-- Output  : SPOOL output/phase5_tests_03_package.txt
 -- =====================================================================
 
 SET ECHO OFF SERVEROUTPUT ON SIZE UNLIMITED LINESIZE 220
 @database/_check_pdb.sql
-SPOOL screenshots/phase5_tests_03_package.txt
+SPOOL output/phase5_tests_03_package.txt
 
 DECLARE
   v_base       DATE := TRUNC(SYSDATE) + 400;

@@ -97,7 +97,7 @@ The only COMMIT inside a subprogram is in `prc_test_record`, which is an **auton
 | `analytics/04_double_booking_lag.sql` | LAG on end dates | Which venues were promised twice? | Where to enforce fn_facility_is_free first; permits to review |
 | `analytics/05_requestor_segments.sql` | NTILE, DENSE_RANK | Do a few repeat applicants make most bookings? | A fast-track/season permit for reliable repeat applicants |
 
-Each file's header explains how to read the result. **Observed results** (fill in after running, from `screenshots/phase5_analytics_*.txt`):
+Each file's header explains how to read the result. **Observed results** (fill in after running, from `output/phase5_analytics_*.txt`):
 
 | Analysis | What the output showed |
 |---|---|
@@ -109,7 +109,7 @@ Each file's header explains how to read the result. **Observed results** (fill i
 
 ### 7. How do I prove every object compiled?
 
-Every script ends with `SHOW ERRORS`. `99_compile_check.sql` recompiles the schema, lists every procedure, function and package with its `STATUS` from `USER_OBJECTS` (all must be `VALID`), shows that `USER_ERRORS` returns no rows, lists the package's public subprograms from `USER_PROCEDURES` (the private ones do not appear), and lists every parameter with its mode (IN / OUT / IN OUT) from `USER_ARGUMENTS`. Output: `screenshots/phase5_compile_check.txt`.
+Every script ends with `SHOW ERRORS`. `99_compile_check.sql` recompiles the schema, lists every procedure, function and package with its `STATUS` from `USER_OBJECTS` (all must be `VALID`), shows that `USER_ERRORS` returns no rows, lists the package's public subprograms from `USER_PROCEDURES` (the private ones do not appear), and lists every parameter with its mode (IN / OUT / IN OUT) from `USER_ARGUMENTS`. Output: `output/phase5_compile_check.txt`.
 
 ### 8. Naming convention
 
@@ -132,7 +132,7 @@ A convention matters because a reader sees at once what a name is: `p_start_date
 
 ## Testing questions
 
-Tests: `tests/phase5/01`–`04`. Every result is stored in table **TEST_LOG** (test id, subprogram, kind, input, **expected**, **actual**, PASS/FAIL) and printed by `05_test_report.sql` to `screenshots/phase5_test_report.txt`.
+Tests: `tests/phase5/01`–`04`. Every result is stored in table **TEST_LOG** (test id, subprogram, kind, input, **expected**, **actual**, PASS/FAIL) and printed by `05_test_report.sql` to `output/phase5_test_report.txt`.
 
 1. **Normal inputs that should succeed:** e.g. F01 the real facility name returns its id; F17 `fn_booked_days` on June 2019 equals an independent day-by-day count of the real data; F19 the approval rate of REQ-00419 equals a separate SQL calculation; R01 a free booking becomes TENTATIVE; S01/S02 TENTATIVE → APPROVED → COMPLETED; K01 a 3-facility booking makes 3 reservations; K05 the expiry job cancels exactly as many requests as a count made just before.
 2. **Edge cases on the boundaries:** a booking that starts on the last booked day (F07 busy) versus the day after (F08 free); two shared bookings on one day (F09, R08 allowed) versus an exclusive one over a shared one (F10 refused); a booking checking itself (F11); start = today (R02 allowed); exactly 366 days (R03 allowed) versus 367 (R04 refused); a period that cuts a booking (F15); a requestor with no history (F21 returns NULL, not 0); running the expiry job twice (K07 second run finds 0); a period with no bookings (K12); input in another letter case or with extra spaces (F02, F20, P02, P03, S06).

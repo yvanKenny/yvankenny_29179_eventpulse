@@ -3,7 +3,7 @@
 -- Group   : Tuesday (tue)           | Project    : EventPulse
 -- Phase VI - Tests 01 : weekday / weekend / holiday rule, audit log,
 --                       compound trigger
--- Output  : SPOOL screenshots/phase6_tests_01_rule.txt
+-- Output  : SPOOL output/phase6_tests_01_rule.txt
 -- Run as  : yvan_admin (owner: only the owner may use the test clock)
 -- =====================================================================
 -- The rule depends on today's date. To test every case on any day, the
@@ -18,7 +18,7 @@
 
 SET ECHO OFF SERVEROUTPUT ON SIZE UNLIMITED LINESIZE 220
 @database/_check_pdb.sql
-SPOOL screenshots/phase6_tests_01_rule.txt
+SPOOL output/phase6_tests_01_rule.txt
 
 DECLARE
   c_monday     CONSTANT DATE := DATE '2026-12-14';

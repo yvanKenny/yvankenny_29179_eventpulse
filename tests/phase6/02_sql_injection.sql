@@ -2,7 +2,7 @@
 -- Student : Yvan Kenny RUHUMURIZA   | Student ID : 29179
 -- Group   : Tuesday (tue)           | Project    : EventPulse
 -- Phase VI - Tests 02 : SQL injection attempt
--- Output  : SPOOL screenshots/phase6_tests_02_sql_injection.txt
+-- Output  : SPOOL output/phase6_tests_02_sql_injection.txt
 -- Run as  : yvan_admin
 -- =====================================================================
 -- 1. Build a deliberately UNSAFE copy of the search that concatenates the
@@ -19,7 +19,7 @@
 
 SET ECHO OFF SERVEROUTPUT ON SIZE UNLIMITED LINESIZE 220
 @database/_check_pdb.sql
-SPOOL screenshots/phase6_tests_02_sql_injection.txt
+SPOOL output/phase6_tests_02_sql_injection.txt
 
 -- the WRONG way (test only, dropped at the end)
 CREATE OR REPLACE PROCEDURE tmp_search_facilities_unsafe (

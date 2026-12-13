@@ -3,12 +3,12 @@
 -- Group   : Tuesday (tue)           | Project    : EventPulse
 -- Phase IV - Script 10 : validate the load
 -- Run as  : yvan_admin in tue_29179_yvan_eventpulse_db (after 07)
--- Output  : SPOOL screenshots/phase4_10_validation.txt
+-- Output  : SPOOL output/phase4_10_validation.txt
 -- =====================================================================
 
 SET ECHO ON FEEDBACK ON LINESIZE 200 PAGESIZE 100
 @database/_check_pdb.sql
-SPOOL screenshots/phase4_10_validation.txt
+SPOOL output/phase4_10_validation.txt
 
 PROMPT ===== 1. Row counts: raw file -> staging -> cleaned -> tables
 SELECT 'raw file data rows'                AS stage, 94487 AS row_count, 'counted outside Oracle' AS explanation FROM dual UNION ALL

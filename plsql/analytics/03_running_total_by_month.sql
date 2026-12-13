@@ -21,7 +21,7 @@
 -- =====================================================================
 SET ECHO ON LINESIZE 200 PAGESIZE 100
 @database/_check_pdb.sql
-SPOOL screenshots/phase5_analytics_03_running_total_by_month.txt
+SPOOL output/phase5_analytics_03_running_total_by_month.txt
 WITH monthly AS (
   SELECT TRUNC(start_date, 'MM') AS month, COUNT(*) AS reservations
     FROM reservation

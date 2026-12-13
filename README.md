@@ -229,7 +229,8 @@ yvan_29179_eventPulse/
 ├── tests/             phase5/ · phase6/
 ├── trace/             trace_transactions.sql · TKPROF output
 ├── innovation/        README.md · app.py · requirements.txt · screenshots/
-└── screenshots/       evidence showing the PDB name
+├── output/            full text output of the scripts and tests
+└── screenshots/       SQL*Plus screenshots (.png) showing the PDB name
 ```
 
 ## 10. References

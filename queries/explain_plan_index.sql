@@ -3,7 +3,7 @@
 -- Group   : Tuesday (tue)           | Project    : EventPulse
 -- Phase IV - Execution plan BEFORE and AFTER the composite index
 -- Run as  : yvan_admin in tue_29179_yvan_eventpulse_db (after 07)
--- Output  : SPOOL screenshots/phase4_explain_plan.txt
+-- Output  : SPOOL output/phase4_explain_plan.txt
 -- =====================================================================
 -- Question asked on every new booking (the double-booking check):
 --   "Which reservations of facility X overlap the dates D1..D2?"
@@ -15,7 +15,7 @@
 
 SET ECHO ON LINESIZE 200 PAGESIZE 100
 @database/_check_pdb.sql
-SPOOL screenshots/phase4_explain_plan.txt
+SPOOL output/phase4_explain_plan.txt
 
 -- ---------- BEFORE: make the index invisible so the optimizer ignores it ----------
 ALTER INDEX idx_reservation_facility_dates INVISIBLE;
